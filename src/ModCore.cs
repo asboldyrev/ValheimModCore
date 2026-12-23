@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using UnityEngine;
+using ValheimModCore.UI;
+
+namespace ValheimModCore
+{
+    public static class ModCore
+    {
+        public const string Guid="asboldyrev.valheim.modcore", Version="0.1.0";
+        public enum DensityMode { Regular, Compact }
+        public enum LabelLanguage { Auto, English, Russian, German }
+        internal static readonly List<ModRegistration> Mods=new List<ModRegistration>();
+        internal static int RegistryVersion;
+        internal static ConfigEntry<DensityMode> Density;
+        internal static ConfigEntry<LabelLanguage> Language;
+        internal static ConfigEntry<int> Scale,Opacity;
+        private static IUiTheme theme;
+        private static Ui ui;
+        private static string gameLanguage="English";
+        private static float nextLanguage;
+        private static readonly System.Reflection.MethodInfo Selected=HarmonyLib.AccessTools.Method(typeof(Localization),"GetSelectedLanguage",Type.EmptyTypes);
+        internal static ManualLogSource Log;
+        public static bool Ready=>ui!=null;
+        public static Ui UI
+        {
+            get
+            {
+                if(ui==null)throw new InvalidOperationException("ValheimModCore is not initialized");
+                ui.Density(Density.Value==DensityMode.Compact);return ui;
+            }
+        }
+        public static float InterfaceScale=>Scale.Value/100f;
+        public static float PanelAlpha=>theme.PanelAlpha(Opacity.Value);
+        public static string Revision=>Density.Value+"|"+CurrentLanguage+"|"+Opacity.Value;
+        public static string CurrentLanguage
+        {
+            get
+            {
+                if(Language.Value!=LabelLanguage.Auto)return Language.Value.ToString();
+                if(Time.realtimeSinceStartup>=nextLanguage)
+                {
+                    nextLanguage=Time.realtimeSinceStartup+1;
+                    try
+                    {
+                        var loc=Localization.instance;
+                        var result=Selected==null?null:Selected.Invoke(Selected.IsStatic?null:loc,null) as string;
+                        gameLanguage=string.IsNullOrEmpty(result)?PlayerPrefs.GetString("language","English"):result;
+                    }
+                    catch{gameLanguage=PlayerPrefs.GetString("language","English");}
+                }
+                return gameLanguage;
+            }
+        }
+        public static string Translate(string en,string ru,string de)
+        {
+            var lang=CurrentLanguage.ToLowerInvariant();
+            return lang=="russian"||lang=="ru"||lang.StartsWith("ru-")||lang=="русский"?ru:
+                lang=="german"||lang=="de"||lang.StartsWith("de-")||lang=="deutsch"?de:en;
+        }
+        public static ModRegistration RegisterMod(string id,string name)
+        {
+            if(!Ready)throw new InvalidOperationException("Core must be loaded first");
+            if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(name)||Mods.Any(m=>m.Id==id))
+                throw new ArgumentException("Invalid or duplicate mod id: "+id);
+            var result=new ModRegistration(id,name);Mods.Add(result);RegistryChanged();return result;
+        }
+        internal static void RegistryChanged(){RegistryVersion++;}
+        internal static void Unregister(ModRegistration registration){Mods.Remove(registration);RegistryChanged();}
+        internal static bool Conflict(ConfigEntry<KeyboardShortcut> entry)=>Mods.SelectMany(m=>m.Hotkeys)
+            .Any(h=>!ReferenceEquals(h.Entry,entry)&&Shortcuts.Conflict(h.Entry.Value,entry.Value));
+        internal static void Start(ConfigFile config,ManualLogSource log)
+        {
+            Log=log;
+            Density=config.Bind("Interface","Density",DensityMode.Regular);
+            Language=config.Bind("Interface","LabelLanguage",LabelLanguage.Auto);
+            Scale=config.Bind("Interface","InterfaceScale",80,new ConfigDescription("Global scale at 1080p",new AcceptableValueRange<int>(60,150)));
+            Opacity=config.Bind("Interface","PanelOpacity",94,new ConfigDescription("Panel background opacity",new AcceptableValueRange<int>(80,100)));
+            theme=new ValheimTheme();ui=new Ui(theme,false);
+            var general=RegisterMod(Guid,"ValheimModCore").AddSection(()=>Translate("Interface","Интерфейс","Oberfläche"));
+            general.AddSlider(Scale,()=>Translate("Interface scale","Масштаб интерфейса","Oberflächengröße"),60,150,v=>v+"%");
+            general.AddSlider(Opacity,()=>Translate("Panel opacity","Непрозрачность фона","Deckkraft"),80,100,v=>v+"%");
+            general.AddChoice(Density,()=>Translate("Density","Плотность","Dichte"),new[]{DensityMode.Regular,DensityMode.Compact},
+                v=>v==DensityMode.Regular?Translate("Regular","Обычная","Normal"):Translate("Compact","Компактная","Kompakt"));
+            general.AddChoice(Language,()=>Translate("Language","Язык","Sprache"),new[]{LabelLanguage.Auto,LabelLanguage.English,LabelLanguage.Russian,LabelLanguage.German},
+                v=>v==LabelLanguage.Auto?Translate("Game language","Язык игры","Spielsprache"):v==LabelLanguage.English?"English":v==LabelLanguage.Russian?"Русский":"Deutsch");
+            general.AddAction(()=>Translate("Reset interface settings","Сбросить настройки интерфейса","Oberfläche zurücksetzen"),()=>{
+                Scale.Value=80;Opacity.Value=94;Density.Value=DensityMode.Regular;Language.Value=LabelLanguage.Auto;});
+        }
+        internal static void Dispatch()
+        {
+            foreach(var h in Mods.SelectMany(m=>m.Hotkeys).ToArray())
+            {
+                try
+                {
+                    if(h.Entry.Value.MainKey!=KeyCode.None&&!Conflict(h.Entry)&&h.Entry.Value.IsDown())h.Action();
+                }
+                catch(Exception e){Log.LogWarning("Hotkey "+h.Id+": "+e.Message);}
+            }
+        }
+        internal static void Stop(){Mods.Clear();ui=null;theme?.Dispose();theme=null;nextLanguage=0;}
+    }
+
+    [BepInPlugin(ModCore.Guid,"ValheimModCore",ModCore.Version)]
+    public sealed class CorePlugin : BaseUnityPlugin
+    {
+        private SettingsMenu menu;
+        private bool failed;
+        private void Awake()
+        {
+            if(Application.isBatchMode){enabled=false;return;}
+            ModCore.Start(Config,Logger);menu=new SettingsMenu();
+            Logger.LogInfo("ValheimModCore "+ModCore.Version+" ready");
+        }
+        private void Update()
+        {
+            if(menu==null)return;
+            bool blocked=SettingsMenu.PauseVisible()||menu.IsOpen||
+                (Chat.instance!=null&&Chat.instance.HasFocus())||Player.m_localPlayer==null;
+            if(!blocked)ModCore.Dispatch();
+            if(failed)return;
+            try{menu.Tick();}
+            catch(Exception e){failed=true;menu.Dispose();Logger.LogError("Settings menu disabled: "+e);}
+        }
+        private void OnDestroy(){menu?.Dispose();if(ModCore.Ready)ModCore.Stop();}
+    }
+}

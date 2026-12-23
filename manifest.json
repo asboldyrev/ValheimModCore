@@ -1,0 +1,9 @@
+{
+  "name": "ValheimModCore",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/asboldyrev/ValheimModCore",
+  "description": "Shared native UI, live mod settings and configurable hotkeys for Valheim client mods. Experimental.",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2360"
+  ]
+}

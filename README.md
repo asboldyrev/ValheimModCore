@@ -1,0 +1,27 @@
+# ValheimModCore 0.1.0 (experimental)
+
+Client-only BepInEx plugin providing common native Unity uGUI and TextMeshPro components, one original Valheim theme, live settings and registered hotkeys. No server dependency or world changes. No third-party UI adapters, web runtime or external assets.
+
+Install the DLL on the client. Open Escape in a world: a separate Mod settings button is displayed near the bottom of the pause screen. It is not injected into the vanilla button list. Menu visibility detection and game input need in-game testing. Existing EventSystem is reused. No extra shortcut is needed for settings. Close the window or resume the game. Change values live; BepInEx persists config entries. Core default scale is 80% at 1080p. Settings menu uses fixed 100% reference scale to remain stable during live changes. EN/RU/DE labels, English fallback. Registered keys can be unassigned or combinations; same main key conflicts are conservatively blocked within the registry. No promise of detecting vanilla or arbitrary external bindings. Choice controls cycle options on click in this initial version.
+
+## Developer API
+
+Reference ValheimModCore.dll (do not bundle duplicate copies), use BepInDependency(ModCore.Guid, ModCore.Version) and register in Awake after Core initializes. Dispose your registration in OnDestroy. All API calls on Unity main thread.
+
+```csharp
+using ValheimModCore;
+using ValheimModCore.UI;
+var mod = ModCore.RegisterMod("example.myplugin", "Example");
+var section = mod.AddSection("Display");
+section.AddToggle(showHud, () => "Show HUD");
+section.AddSlider(scale, () => "Scale", 60, 150);
+section.AddHotkey("hud", key, () => "Toggle HUD", () => showHud.Value = !showHud.Value);
+var ui = ModCore.UI;
+// use ui.Panel, ui.Text, ui.Button, ui.ScrollArea, etc.
+```
+
+All settings are explicit opt-in ConfigEntry registrations. Technical entries remain in their mod's cfg. Core owns shared theme and components; each mod owns its windows and disposes them. IUiTheme supports future extensions but only ValheimTheme is instantiated now. Design source: src/UI. No general HUD drag editor, full external-hotkey discovery or alternate theme providers in this version. API experimental.
+
+Test pause menu and settings input, keyboard shortcuts, config persistence, language, live scale/density/opacity, long lists and reconnect. Compilation is not a game test.
+
+UI code originated in the same author's FarmChunkClient 0.6.0; independently generated art and game-loaded fonts, no redistributed game assets. MIT.
