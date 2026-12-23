@@ -18,6 +18,7 @@ namespace ValheimModCore
         private static readonly FieldInfo InstanceField=AccessTools.Field(typeof(Menu),"m_instance");
         private static readonly FieldInfo DialogField=AccessTools.Field(typeof(Menu),"m_menuDialog");
         private UiCanvas entry,canvas;
+        private TextMeshProUGUI entryText;
         private Ui menuUi;
         private RectTransform window,nav,content;
         private Ui.Scrolling scroll;
@@ -53,6 +54,7 @@ namespace ValheimModCore
             Ui.Place(r,new Vector2(.5f,0),new Vector2(.5f,0),0,65,300,42);
             var button=U.Button(r,L("Mod settings","Настройки модов","Mod-Einstellungen"),()=>{open=true;dirty=true;});
             Ui.Stretch((RectTransform)button.transform);
+            entryText=button.GetComponentInChildren<TextMeshProUGUI>();
         }
         internal void Tick()
         {
@@ -63,6 +65,7 @@ namespace ValheimModCore
             }
             if(entry==null)MakeEntry();
             entry.Scale(1);
+            Ui.Set(entryText,L("Mod settings","Настройки модов","Mod-Einstellungen"));
             entry.Visible(!open);
             if(!open){canvas?.Visible(false);return;}
             if(canvas==null)canvas=new UiCanvas("ValheimModCore settings",301,true);

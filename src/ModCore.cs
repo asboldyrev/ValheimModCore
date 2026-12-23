@@ -36,6 +36,7 @@ namespace ValheimModCore
         }
         public static float InterfaceScale=>Scale.Value/100f;
         public static float PanelAlpha=>theme.PanelAlpha(Opacity.Value);
+        public static bool SettingsOpen {get;internal set;}
         public static string Revision=>Density.Value+"|"+CurrentLanguage+"|"+Opacity.Value;
         public static string CurrentLanguage
         {
@@ -123,8 +124,8 @@ namespace ValheimModCore
                 (Chat.instance!=null&&Chat.instance.HasFocus())||Player.m_localPlayer==null;
             if(!blocked)ModCore.Dispatch();
             if(failed)return;
-            try{menu.Tick();}
-            catch(Exception e){failed=true;menu.Dispose();Logger.LogError("Settings menu disabled: "+e);}
+            try{menu.Tick();ModCore.SettingsOpen=menu.IsOpen;}
+            catch(Exception e){failed=true;ModCore.SettingsOpen=false;menu.Dispose();Logger.LogError("Settings menu disabled: "+e);}
         }
         private void OnDestroy(){menu?.Dispose();if(ModCore.Ready)ModCore.Stop();}
     }

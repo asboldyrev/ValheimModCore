@@ -25,3 +25,5 @@ All settings are explicit opt-in ConfigEntry registrations. Technical entries re
 Test pause menu and settings input, keyboard shortcuts, config persistence, language, live scale/density/opacity, long lists and reconnect. Compilation is not a game test.
 
 UI code originated in the same author's FarmChunkClient 0.6.0; independently generated art and game-loaded fonts, no redistributed game assets. MIT.
+
+Consumers may multiply InterfaceScale by a per-window override. SettingsOpen is exposed for optional preview behavior. The core menu stays at a fixed reference scale while previews change.

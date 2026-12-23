@@ -164,7 +164,7 @@ namespace ValheimModCore.UI
         }
         public float Scale(float requested)
         {
-            float s=Mathf.Clamp(requested,.75f,2f);
+            float s=Mathf.Clamp(requested,.45f,3f);
             scaler.referenceResolution=new Vector2(1920/s,1080/s);
             return Mathf.Max(.01f,Screen.height/1080f*s);
         }
