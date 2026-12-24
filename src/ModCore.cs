@@ -11,14 +11,14 @@ namespace ValheimModCore
 {
     public static class ModCore
     {
-        public const string Guid="asboldyrev.valheim.modcore", Version="0.1.0";
+        public const string Guid="asboldyrev.valheim.modcore", Version="0.1.1";
         public enum DensityMode { Regular, Compact }
         public enum LabelLanguage { Auto, English, Russian, German }
         internal static readonly List<ModRegistration> Mods=new List<ModRegistration>();
         internal static int RegistryVersion;
         internal static ConfigEntry<DensityMode> Density;
         internal static ConfigEntry<LabelLanguage> Language;
-        internal static ConfigEntry<int> Scale,Opacity;
+        internal static ConfigEntry<int> Scale,Opacity,MenuScale;
         private static IUiTheme theme;
         private static Ui ui;
         private static string gameLanguage="English";
@@ -81,16 +81,18 @@ namespace ValheimModCore
             Language=config.Bind("Interface","LabelLanguage",LabelLanguage.Auto);
             Scale=config.Bind("Interface","InterfaceScale",80,new ConfigDescription("Global scale at 1080p",new AcceptableValueRange<int>(60,150)));
             Opacity=config.Bind("Interface","PanelOpacity",94,new ConfigDescription("Panel background opacity",new AcceptableValueRange<int>(80,100)));
+            MenuScale=config.Bind("Interface","SettingsMenuScale",80,new ConfigDescription("Independent settings window scale. Applied after releasing the slider.",new AcceptableValueRange<int>(60,125)));
             theme=new ValheimTheme();ui=new Ui(theme,false);
             var general=RegisterMod(Guid,"ValheimModCore").AddSection(()=>Translate("Interface","Интерфейс","Oberfläche"));
             general.AddSlider(Scale,()=>Translate("Interface scale","Масштаб интерфейса","Oberflächengröße"),60,150,v=>v+"%");
+            general.AddSlider(MenuScale,()=>Translate("Settings menu scale","Масштаб меню настроек","Größe des Einstellungsmenüs"),60,125,v=>v+"%");
             general.AddSlider(Opacity,()=>Translate("Panel opacity","Непрозрачность фона","Deckkraft"),80,100,v=>v+"%");
             general.AddChoice(Density,()=>Translate("Density","Плотность","Dichte"),new[]{DensityMode.Regular,DensityMode.Compact},
                 v=>v==DensityMode.Regular?Translate("Regular","Обычная","Normal"):Translate("Compact","Компактная","Kompakt"));
             general.AddChoice(Language,()=>Translate("Language","Язык","Sprache"),new[]{LabelLanguage.Auto,LabelLanguage.English,LabelLanguage.Russian,LabelLanguage.German},
                 v=>v==LabelLanguage.Auto?Translate("Game language","Язык игры","Spielsprache"):v==LabelLanguage.English?"English":v==LabelLanguage.Russian?"Русский":"Deutsch");
             general.AddAction(()=>Translate("Reset interface settings","Сбросить настройки интерфейса","Oberfläche zurücksetzen"),()=>{
-                Scale.Value=80;Opacity.Value=94;Density.Value=DensityMode.Regular;Language.Value=LabelLanguage.Auto;});
+                Scale.Value=80;MenuScale.Value=80;Opacity.Value=94;Density.Value=DensityMode.Regular;Language.Value=LabelLanguage.Auto;});
         }
         internal static void Dispatch()
         {
@@ -103,7 +105,7 @@ namespace ValheimModCore
                 catch(Exception e){Log.LogWarning("Hotkey "+h.Id+": "+e.Message);}
             }
         }
-        internal static void Stop(){Mods.Clear();ui=null;theme?.Dispose();theme=null;nextLanguage=0;}
+        internal static void Stop(){SettingsOpen=false;Mods.Clear();ui=null;theme?.Dispose();theme=null;nextLanguage=0;}
     }
 
     [BepInPlugin(ModCore.Guid,"ValheimModCore",ModCore.Version)]

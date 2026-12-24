@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -98,13 +99,24 @@ namespace ValheimModCore.UI
             var r=Panel(parent,"Button "+label,Surface.Button,1,true);
             var b=r.gameObject.AddComponent<Button>();b.targetGraphic=r.GetComponent<Image>();
             var colors=b.colors;colors.normalColor=selected?C(Tone.Hover):Color.white;
-            colors.highlightedColor=C(Tone.Hover);colors.selectedColor=C(Tone.Focus);
+            colors.highlightedColor=C(Tone.Hover);colors.selectedColor=colors.normalColor;
             colors.pressedColor=C(Tone.Pressed);colors.disabledColor=new Color(.65f,.65f,.65f,1);
             colors.colorMultiplier=1;colors.fadeDuration=.10f;b.colors=colors;
             var text=Text(r,label,TextRole.Body,selected?Tone.Accent:Tone.Ink,TextAlignmentOptions.Center,true,true);
-            var group=Vertical(r,0,0);group.padding=new RectOffset(8,8,4,4);
-            var element=Size(r,flexW:1);element.minHeight=M.Control;
-            // Let the layout group grow for translated or wrapped button labels.
+            // A single raycastable Image on the actual button rectangle; the
+            // caption cannot steal pointer events or extend beyond that rectangle.
+            text.margin=Vector4.zero;
+            text.raycastTarget=false;
+            text.overflowMode=TextOverflowModes.Ellipsis;
+            var group=Vertical(r,0,0);
+            group.padding=new RectOffset(8,8,4,4);
+            group.childAlignment=TextAnchor.MiddleCenter;
+            group.childForceExpandHeight=true;
+            group.childForceExpandWidth=true;
+            // Equal flexible widths in horizontal toolbars. Fixed-size callers
+            // can still override the LayoutElement via Ui.Size.
+            var element=Size(r,flexW:1);
+            element.minWidth=0;element.preferredWidth=0;element.minHeight=M.Control;
             b.onClick.AddListener(()=>action());return b;
         }
         public void Icon(Transform parent,Sprite sprite,bool reserve)
@@ -142,33 +154,113 @@ namespace ValheimModCore.UI
             var bar=Panel(root,"Scrollbar",Surface.Track,1,true);
             bar.anchorMin=new Vector2(1,0);bar.anchorMax=new Vector2(1,1);bar.pivot=new Vector2(1,.5f);bar.sizeDelta=new Vector2(10,0);bar.anchoredPosition=Vector2.zero;
             var slide=Node(bar,"Sliding area");Stretch(slide,1,2,1,2);
-            var thumb=Panel(slide,"Handle",Surface.Fill,1,true);Stretch(thumb);
+            var thumb=Panel(slide,"Handle",Surface.Fill,1,false);Stretch(thumb);
             var sb=bar.gameObject.AddComponent<Scrollbar>();sb.handleRect=thumb;sb.targetGraphic=thumb.GetComponent<Image>();sb.direction=Scrollbar.Direction.BottomToTop;
             scroll.viewport=view;scroll.content=content;scroll.verticalScrollbar=sb;
             scroll.verticalScrollbarVisibility=ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;scroll.verticalScrollbarSpacing=4;
             return new Scrolling{Root=root,Content=content,Viewport=view,Scroll=scroll};
         }
     }
+    /// <summary>Shared ordering policy for all Core windows. The modal is always
+    /// above the normal mod windows. HUD is deliberately kept non-modal.</summary>
+    public static class UiLayers
+    {
+        public const int Hud=105;
+        public const int Window=32760;
+        public const int PauseEntry=32765;
+        public const int Modal=32767;
+    }
+
     public sealed class UiCanvas : IDisposable
     {
         public readonly RectTransform Root;
-        private readonly CanvasScaler scaler;
+        private readonly Canvas canvas;
+        private readonly GraphicRaycaster raycaster;
+        private readonly int order;
+        private static readonly HashSet<UiCanvas> Instances=new HashSet<UiCanvas>();
+        private static UiCanvas modal;
+
         public UiCanvas(string name,int order,bool interactive)
         {
+            this.order=Mathf.Clamp(order,-32768,32767);
             Root=Ui.Node(null,name);
-            var canvas=Root.gameObject.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=order;
-            scaler=Root.gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;scaler.matchWidthOrHeight=1;
-            if(interactive)Root.gameObject.AddComponent<GraphicRaycaster>();
+            canvas=Root.gameObject.AddComponent<Canvas>();
+            canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting=true;
+            canvas.sortingOrder=this.order;
+            canvas.referencePixelsPerUnit=100;
+            if(interactive)
+            {
+                raycaster=Root.gameObject.AddComponent<GraphicRaycaster>();
+                raycaster.blockingObjects=GraphicRaycaster.BlockingObjects.None;
+            }
             UnityEngine.Object.DontDestroyOnLoad(Root.gameObject);
             Root.gameObject.SetActive(false);
+            Instances.Add(this);
+            ApplyInput();
+            ApplyOrder();
         }
+        private void ApplyOrder()
+        {
+            if(canvas==null)return;
+            canvas.sortingOrder=order;
+            // Respect the highest actual sorting layer as well as sortingOrder.
+            // Do not change any game/third-party Canvas or its parent.
+            if(order>=UiLayers.Window)
+            {
+                var layers=SortingLayer.layers;
+                if(layers.Length>0)
+                {
+                    var top=layers[0];
+                    for(int i=1;i<layers.Length;i++)if(layers[i].value>top.value)top=layers[i];
+                    canvas.sortingLayerID=top.id;
+                }
+            }
+        }
+        private void ApplyInput()
+        {
+            if(raycaster!=null)raycaster.enabled=modal==null||ReferenceEquals(modal,this);
+        }
+        /// <summary>Only the modal Core canvas can receive pointer input while
+        /// it is open. Other Core windows remain visible for live previews.</summary>
+        public void SetModal(bool active)
+        {
+            if(active)
+            {
+                if(ReferenceEquals(modal,this))return;
+                modal=this;
+            }
+            else
+            {
+                if(!ReferenceEquals(modal,this))return;
+                modal=null;
+            }
+            foreach(var instance in Instances)instance.ApplyInput();
+        }
+        /// <summary>Apply the actual Canvas scale synchronously, rather than
+        /// waiting for CanvasScaler.Update after the views have been positioned.</summary>
         public float Scale(float requested)
         {
             float s=Mathf.Clamp(requested,.45f,3f);
-            scaler.referenceResolution=new Vector2(1920/s,1080/s);
-            return Mathf.Max(.01f,Screen.height/1080f*s);
+            float factor=Mathf.Max(.01f,Screen.height/1080f*s);
+            if(canvas!=null && Mathf.Abs(canvas.scaleFactor-factor)>.0001f)
+                canvas.scaleFactor=factor;
+            return factor;
         }
-        public void Visible(bool value){if(Root!=null&&Root.gameObject.activeSelf!=value)Root.gameObject.SetActive(value);}
-        public void Dispose(){if(Root!=null){Root.gameObject.SetActive(false);UnityEngine.Object.Destroy(Root.gameObject);}}
+        public void Visible(bool value)
+        {
+            if(Root==null)return;
+            if(!value)SetModal(false);
+            if(Root.gameObject.activeSelf!=value)
+            {
+                Root.gameObject.SetActive(value);
+                if(value){ApplyOrder();ApplyInput();}
+            }
+        }
+        public void Dispose()
+        {
+            SetModal(false);Instances.Remove(this);
+            if(Root!=null){Root.gameObject.SetActive(false);UnityEngine.Object.Destroy(Root.gameObject);}
+        }
     }
 }

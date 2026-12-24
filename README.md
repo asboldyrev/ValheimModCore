@@ -1,8 +1,8 @@
-# ValheimModCore 0.1.0 (experimental)
+# ValheimModCore 0.1.1 (experimental)
 
 Client-only BepInEx plugin providing common native Unity uGUI and TextMeshPro components, one original Valheim theme, live settings and registered hotkeys. No server dependency or world changes. No third-party UI adapters, web runtime or external assets.
 
-Install the DLL on the client. Open Escape in a world: a separate Mod settings button is displayed near the bottom of the pause screen. It is not injected into the vanilla button list. Menu visibility detection and game input need in-game testing. Existing EventSystem is reused. No extra shortcut is needed for settings. Close the window or resume the game. Change values live; BepInEx persists config entries. Core default scale is 80% at 1080p. Settings menu uses fixed 100% reference scale to remain stable during live changes. EN/RU/DE labels, English fallback. Registered keys can be unassigned or combinations; same main key conflicts are conservatively blocked within the registry. No promise of detecting vanilla or arbitrary external bindings. Choice controls cycle options on click in this initial version.
+Install the DLL on the client. Open Escape in a world: a separate Mod settings button is displayed near the bottom of the pause screen. It is not injected into the vanilla button list. Menu visibility detection and game input need in-game testing. Existing EventSystem is reused. No extra shortcut is needed for settings. Close the window or resume the game. Change values live; BepInEx persists config entries. Core default scale is 80% at 1080p. Settings menu has its own 60–125% scale (default 80%). Its own scale is applied when the pointer is released; HUD/window scales preview immediately. EN/RU/DE labels, English fallback. Registered keys can be unassigned or combinations; same main key conflicts are conservatively blocked within the registry. No promise of detecting vanilla or arbitrary external bindings. Choice controls cycle options on click in this initial version.
 
 ## Developer API
 
@@ -26,4 +26,13 @@ Test pause menu and settings input, keyboard shortcuts, config persistence, lang
 
 UI code originated in the same author's FarmChunkClient 0.6.0; independently generated art and game-loaded fonts, no redistributed game assets. MIT.
 
-Consumers may multiply InterfaceScale by a per-window override. SettingsOpen is exposed for optional preview behavior. The core menu stays at a fixed reference scale while previews change.
+Consumers may multiply InterfaceScale by a per-window override. SettingsOpen is exposed for optional preview behavior. The Core menu scale is independent of the global HUD/window scale.
+
+## 0.1.1 — layering and interaction fix
+
+- Shared UiLayers policy: ordinary foreground windows 32760, pause entry 32765, modal 32767, plus highest available sorting layer for these canvases. Core does not reorder third-party canvases. HUD keeps its original lower priority.
+- Modal fullscreen pointer blocker, small dim overlay, and other Core raycasters suspended until close/disposal. Other windows remain visible. Game/third-party keyboard handling that bypasses Unity EventSystem is not intercepted; actual pointer and controller routing must be tested in game.
+- Center captions inside flexible buttons; decorative text, slider parts and scrollbar handles do not capture pointer events separately from their controls. Selected tab styling is distinct from pointer hover; no persistent highlight caused solely by Unity selected state.
+- Apply Canvas.scaleFactor directly and synchronously, avoiding a frame of mismatch between CanvasScaler and manual coordinates. Smaller compact settings layout (840x720 logical maximum), independent scale 60–125%, default 80%.
+
+Test all button edges, scrollbars, slider dragging, pause entry, close and Escape/resume, vanilla menu, inventory and minimap overlap, and compare scale before/after release. Check that the modal blocks clicks outside its window and that other Core windows accept clicks again after closing. These are runtime tests; a successful CI build does not verify them.

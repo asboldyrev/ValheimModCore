@@ -28,6 +28,8 @@ namespace ValheimModCore
         private readonly List<Action> refreshers=new List<Action>();
         private string revision="";
         private bool open,dirty=true;
+        private float appliedMenuScale=.8f;
+        private GameObject previousSelection;
         internal bool IsOpen=>open;
         private static string L(string a,string b,string c)=>ModCore.Translate(a,b,c);
         internal static bool PauseVisible()
@@ -46,57 +48,106 @@ namespace ValheimModCore
             catch{}
             return false;
         }
-        private Ui U=>menuUi??(menuUi=new Ui(ModCore.UI.Theme,false));
+        private Ui U=>menuUi??(menuUi=new Ui(ModCore.UI.Theme,true));
         private void MakeEntry()
         {
-            entry=new UiCanvas("ValheimModCore settings entry",300,true);
+            entry=new UiCanvas("ValheimModCore settings entry",UiLayers.PauseEntry,true);
             var r=Ui.Node(entry.Root,"Entry");
-            Ui.Place(r,new Vector2(.5f,0),new Vector2(.5f,0),0,65,300,42);
-            var button=U.Button(r,L("Mod settings","Настройки модов","Mod-Einstellungen"),()=>{open=true;dirty=true;});
+            Ui.Place(r,new Vector2(.5f,0),new Vector2(.5f,0),0,65,270,38);
+            var button=U.Button(r,L("Mod settings","Настройки модов","Mod-Einstellungen"),Open);
             Ui.Stretch((RectTransform)button.transform);
             entryText=button.GetComponentInChildren<TextMeshProUGUI>();
+        }
+        private void Open()
+        {
+            if(open)return;
+            previousSelection=EventSystem.current!=null?EventSystem.current.currentSelectedGameObject:null;
+            if(EventSystem.current!=null)EventSystem.current.SetSelectedGameObject(null);
+            open=true;dirty=true;appliedMenuScale=ModCore.MenuScale.Value/100f;
+            ModCore.SettingsOpen=true;
+        }
+        private void Close()
+        {
+            bool wasOpen=open;
+            open=false;capture=null;ModCore.SettingsOpen=false;
+            canvas?.Visible(false);
+            if(wasOpen&&EventSystem.current!=null)
+            {
+                var selectedObject=EventSystem.current.currentSelectedGameObject;
+                if(selectedObject!=null && canvas!=null && selectedObject.transform.IsChildOf(canvas.Root))
+                    EventSystem.current.SetSelectedGameObject(null);
+                if(previousSelection!=null && previousSelection.activeInHierarchy)
+                    EventSystem.current.SetSelectedGameObject(previousSelection);
+            }
+            previousSelection=null;
+        }
+        private void KeepFocus()
+        {
+            if(!open||canvas==null||EventSystem.current==null)return;
+            var go=EventSystem.current.currentSelectedGameObject;
+            if(go!=null&&!go.transform.IsChildOf(canvas.Root))
+                EventSystem.current.SetSelectedGameObject(null);
         }
         internal void Tick()
         {
             bool paused=PauseVisible();
             if(!paused)
             {
-                open=false;capture=null;entry?.Visible(false);canvas?.Visible(false);return;
+                Close();entry?.Visible(false);return;
             }
             if(entry==null)MakeEntry();
             entry.Scale(1);
             Ui.Set(entryText,L("Mod settings","Настройки модов","Mod-Einstellungen"));
             entry.Visible(!open);
             if(!open){canvas?.Visible(false);return;}
-            if(canvas==null)canvas=new UiCanvas("ValheimModCore settings",301,true);
+            if(canvas==null)canvas=new UiCanvas("ValheimModCore settings",UiLayers.Modal,true);
+            canvas.SetModal(true);
             canvas.Visible(true);
-            float factor=canvas.Scale(1);
-            float w=Mathf.Min(900,Screen.width/factor-32),h=Mathf.Min(790,Screen.height/factor-32);
-            if(w<360||h<200){canvas.Visible(false);return;}
+            // Do not move the slider while the user is dragging it.
+            // Other HUD/window scales still preview immediately.
+            if(!Input.GetMouseButton(0))appliedMenuScale=ModCore.MenuScale.Value/100f;
+            float factor=canvas.Scale(appliedMenuScale);
+            float w=Mathf.Min(840,Screen.width/factor-32),h=Mathf.Min(720,Screen.height/factor-32);
+            if(w<360||h<200){Close();return;}
             string state=ModCore.CurrentLanguage+"|"+ModCore.RegistryVersion+"|"+w+"|"+h;
             if((dirty||state!=revision)&&!Input.GetMouseButton(0))
             {
                 Build(w,h);revision=state;dirty=false;
             }
             CaptureKey();
+            KeepFocus();
             foreach(var refresh in refreshers.ToArray())refresh();
         }
         private void Build(float w,float h)
         {
             float old=scroll==null?1:scroll.Scroll.verticalNormalizedPosition;
+            if(EventSystem.current!=null)
+            {
+                var focus=EventSystem.current.currentSelectedGameObject;
+                if(focus!=null&&focus.transform.IsChildOf(canvas.Root))
+                    EventSystem.current.SetSelectedGameObject(null);
+            }
             Ui.Clear(canvas.Root);refreshers.Clear();
+            // The full-screen scrim is behind the window and in front of game UI.
+            // A GraphicRaycaster hit on it prevents pointer/scroll events from
+            // reaching the pause menu or unrelated windows underneath.
+            var scrim=Ui.Node(canvas.Root,"Modal input blocker");
+            Ui.Stretch(scrim);
+            var blocker=scrim.gameObject.AddComponent<Image>();
+            blocker.color=new Color(0,0,0,.12f);
+            blocker.raycastTarget=true;
             if(selected==null||selected.Disposed||!ModCore.Mods.Contains(selected))selected=ModCore.Mods.FirstOrDefault();
             window=U.Panel(canvas.Root,"Mod settings",Surface.Window,1,true);
             Ui.Place(window,new Vector2(.5f,.5f),new Vector2(.5f,.5f),0,0,w,h);
-            U.Vertical(window,16,10);
+            U.Vertical(window,12,7);
             var head=U.Row(window,"Header");
             var title=U.Text(head,L("Mod settings","Настройки модов","Mod-Einstellungen"),TextRole.Title,Tone.Accent,strong:true);
             Ui.Flexible(title.rectTransform);
-            var close=U.Button(head,L("Close","Закрыть","Schließen"),()=>{open=false;capture=null;});
-            Ui.Size((RectTransform)close.transform,115,36,0);
+            var close=U.Button(head,L("Close","Закрыть","Schließen"),Close);
+            Ui.Size((RectTransform)close.transform,105,30,0);
             U.Rule(window);
-            var body=U.Row(window,"Body",10);Ui.Size(body,h:0,flexH:1);
-            var side=U.Panel(body,"Mods",Surface.Card);Ui.Size(side,w<650?145:220,flexW:0,flexH:1);U.Vertical(side,6,5);
+            var body=U.Row(window,"Body",7);Ui.Size(body,h:0,flexH:1);
+            var side=U.Panel(body,"Mods",Surface.Card);Ui.Size(side,w<650?130:170,flexW:0,flexH:1);U.Vertical(side,5,4);
             var sideScroll=U.ScrollArea(side);
             nav=sideScroll.Content;
             foreach(var m in ModCore.Mods.ToArray())
@@ -104,7 +155,7 @@ namespace ValheimModCore
                 var item=m;
                 U.Button(nav,m.Id==ModCore.Guid?L("General","Общие","Allgemein"):m.Name,()=>{selected=item;capture=null;scroll=null;dirty=true;},m==selected);
             }
-            var detail=U.Stack(body,"Settings",4,6);Ui.Flexible(detail);Ui.Size(detail,h:0,flexH:1);
+            var detail=U.Stack(body,"Settings",3,5);Ui.Flexible(detail);Ui.Size(detail,h:0,flexH:1);
             scroll=U.ScrollArea(detail);content=scroll.Content;
             if(selected!=null)foreach(var section in selected.Sections.ToArray())
             {
@@ -124,7 +175,7 @@ namespace ValheimModCore
         }
         private void DrawSetting(Setting s)
         {
-            var row=U.Panel(content,"Setting",Surface.Row);U.Vertical(row,8,4);
+            var row=U.Panel(content,"Setting",Surface.Row);U.Vertical(row,6,3);
             U.Text(row,s.Label(),TextRole.Body,Tone.Ink,strong:true);
             if(s.Kind==SettingKind.Action)
             {
@@ -164,18 +215,20 @@ namespace ValheimModCore
                 refreshers.Add(()=>{
                     Ui.Set(label,Value());
                     Ui.Set(warning,ModCore.Conflict(s.Key)?L("Conflicting key — actions disabled","Конфликт клавиш — действия отключены","Tastenkonflikt — Aktionen deaktiviert"):"");
-                    warning.gameObject.SetActive(ModCore.Conflict(s.Key));
+                    bool conflict=ModCore.Conflict(s.Key);
+                    if(warning.gameObject.activeSelf!=conflict)warning.gameObject.SetActive(conflict);
                 });return;
             }
         }
         private Slider MakeSlider(Transform parent,float min,float max,bool whole,float value,Action<float> change)
         {
-            var r=Ui.Node(parent,"Slider");Ui.Size(r,h:30,flexW:1);
-            var track=U.Panel(r,"Track",Surface.Track,1,true);Ui.Stretch(track,8,9,8,9);
+            var r=Ui.Node(parent,"Slider");Ui.Size(r,h:28,flexW:1);
+            var hit=r.gameObject.AddComponent<Image>();hit.color=Color.clear;hit.raycastTarget=true;
+            var track=U.Panel(r,"Track",Surface.Track);Ui.Stretch(track,8,9,8,9);
             var fillArea=Ui.Node(r,"Fill area");Ui.Stretch(fillArea,9,10,9,10);
             var fill=U.Panel(fillArea,"Fill",Surface.Fill);Ui.Stretch(fill);
             var handles=Ui.Node(r,"Handle area");Ui.Stretch(handles,10,3,10,3);
-            var handle=U.Panel(handles,"Handle",Surface.Button,1,true);handle.sizeDelta=new Vector2(18,0);
+            var handle=U.Panel(handles,"Handle",Surface.Button);handle.sizeDelta=new Vector2(18,0);
             var slider=r.gameObject.AddComponent<Slider>();slider.fillRect=fill;slider.handleRect=handle;
             slider.targetGraphic=handle.GetComponent<Image>();slider.minValue=min;slider.maxValue=max;slider.wholeNumbers=whole;
             slider.SetValueWithoutNotify(value);slider.onValueChanged.AddListener(v=>change(v));return slider;
@@ -197,6 +250,6 @@ namespace ValheimModCore
                 var target=capture;capture=null;Safe(()=>target.Value=new KeyboardShortcut(k,mods));return;
             }
         }
-        public void Dispose(){open=false;capture=null;entry?.Dispose();canvas?.Dispose();entry=canvas=null;refreshers.Clear();}
+        public void Dispose(){Close();entry?.Dispose();canvas?.Dispose();entry=canvas=null;refreshers.Clear();}
     }
 }
