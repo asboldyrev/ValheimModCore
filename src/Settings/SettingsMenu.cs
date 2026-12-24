@@ -141,10 +141,13 @@ namespace ValheimModCore
             Ui.Place(window,new Vector2(.5f,.5f),new Vector2(.5f,.5f),0,0,w,h);
             U.Vertical(window,12,7);
             var head=U.Row(window,"Header");
-            var title=U.Text(head,L("Mod settings","Настройки модов","Mod-Einstellungen"),TextRole.Title,Tone.Accent,strong:true);
+            Ui.Size(head,h:Mathf.Max(36,U.M.Control),flexH:0);
+            var title=U.Text(head,L("Mod settings","Настройки модов","Mod-Einstellungen"),TextRole.Title,Tone.Accent,wrap:false,strong:true);
             Ui.Flexible(title.rectTransform);
+            Ui.Size(title.rectTransform,h:Mathf.Max(32,U.M.Control),flexH:0);
+            title.enableAutoSizing=true;title.fontSizeMin=14;title.fontSizeMax=U.M.Title;
             var close=U.Button(head,L("Close","Закрыть","Schließen"),Close);
-            Ui.Size((RectTransform)close.transform,105,30,0);
+            Ui.Size((RectTransform)close.transform,105,30,0,0);
             U.Rule(window);
             var body=U.Row(window,"Body",7);Ui.Size(body,h:0,flexH:1);
             var side=U.Panel(body,"Mods",Surface.Card);Ui.Size(side,w<650?130:170,flexW:0,flexH:1);U.Vertical(side,5,4);

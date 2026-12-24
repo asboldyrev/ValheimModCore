@@ -102,22 +102,57 @@ namespace ValheimModCore.UI
             colors.highlightedColor=C(Tone.Hover);colors.selectedColor=colors.normalColor;
             colors.pressedColor=C(Tone.Pressed);colors.disabledColor=new Color(.65f,.65f,.65f,1);
             colors.colorMultiplier=1;colors.fadeDuration=.10f;b.colors=colors;
-            var text=Text(r,label,TextRole.Body,selected?Tone.Accent:Tone.Ink,TextAlignmentOptions.Center,true,true);
-            // A single raycastable Image on the actual button rectangle; the
-            // caption cannot steal pointer events or extend beyond that rectangle.
+            // A button is one layout leaf. Its label is anchored inside it, not
+            // another layout group that can leak flexible height to the parent.
+            var text=Text(r,label,TextRole.Body,selected?Tone.Accent:Tone.Ink,TextAlignmentOptions.Center,false,true);
+            float inset=label!=null&&label.Length<=1?2:6;
+            Stretch(text.rectTransform,inset,1,inset,1);
             text.margin=Vector4.zero;
-            text.raycastTarget=false;
+            text.enableAutoSizing=true;
+            text.fontSizeMin=12;
+            text.fontSizeMax=M.Body;
             text.overflowMode=TextOverflowModes.Ellipsis;
-            var group=Vertical(r,0,0);
-            group.padding=new RectOffset(8,8,4,4);
-            group.childAlignment=TextAnchor.MiddleCenter;
-            group.childForceExpandHeight=true;
-            group.childForceExpandWidth=true;
-            // Equal flexible widths in horizontal toolbars. Fixed-size callers
-            // can still override the LayoutElement via Ui.Size.
-            var element=Size(r,flexW:1);
-            element.minWidth=0;element.preferredWidth=0;element.minHeight=M.Control;
+            // Icons and short glyph labels must not vanish on a tight height.
+            if(label!=null&&label.Length<=1)text.overflowMode=TextOverflowModes.Overflow;
+            // Fixed vertical size, flexible horizontal size. Callers may set
+            // exact dimensions for close/fold buttons using Ui.Size.
+            Size(r,w:0,h:M.Control,flexW:1,flexH:0);
             b.onClick.AddListener(()=>action());return b;
+        }
+        /// <summary>A compact value tile. Its two anchored text regions are
+        /// independent of the surrounding layout's preferred-size negotiation.</summary>
+        public RectTransform Metric(Transform parent,string label,string value,Tone tone=Tone.Ink)
+        {
+            var tile=Panel(parent,"Metric",Surface.Card);
+            float height=M.Row+48;
+            Size(tile,w:0,h:height,flexW:1,flexH:0);
+
+            var caption=Text(tile,label,TextRole.Caption,Tone.Muted,TextAlignmentOptions.TopLeft,true);
+            caption.rectTransform.anchorMin=new Vector2(0,1);
+            caption.rectTransform.anchorMax=new Vector2(1,1);
+            caption.rectTransform.pivot=new Vector2(.5f,1);
+            caption.rectTransform.offsetMin=new Vector2(7,-38);
+            caption.rectTransform.offsetMax=new Vector2(-7,-7);
+            caption.margin=Vector4.zero;
+            caption.enableAutoSizing=true;
+            caption.fontSizeMin=11;
+            caption.fontSizeMax=M.Caption;
+            caption.overflowMode=TextOverflowModes.Ellipsis;
+
+            // Prefer the data face rather than the decorative title face. Use
+            // the complete lower region, with no one-line ellipsis height cutoff.
+            var number=Text(tile,value,TextRole.Data,tone,TextAlignmentOptions.MidlineLeft,false,true);
+            number.rectTransform.anchorMin=Vector2.zero;
+            number.rectTransform.anchorMax=Vector2.one;
+            number.rectTransform.offsetMin=new Vector2(7,6);
+            number.rectTransform.offsetMax=new Vector2(-7,-39);
+            number.margin=Vector4.zero;
+            number.fontSize=M.Title;
+            number.enableAutoSizing=true;
+            number.fontSizeMin=12;
+            number.fontSizeMax=M.Title;
+            number.overflowMode=TextOverflowModes.Overflow;
+            return tile;
         }
         public void Icon(Transform parent,Sprite sprite,bool reserve)
         {
