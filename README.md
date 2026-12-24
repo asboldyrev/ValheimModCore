@@ -4,6 +4,10 @@ A shared **client-side framework for Valheim mods**. It provides one native, Val
 
 **Version 0.1.2 — first public experimental release.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
+![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
+
+*Actual in-game screenshot with FarmChunkClient registered. The FarmChunk section is not included in Core itself.*
+
 ## Features
 
 - Open **Escape → Mod settings** using the button near the bottom of the pause screen. No extra shortcut is required.

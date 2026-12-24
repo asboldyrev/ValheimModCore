@@ -27,21 +27,29 @@ def png_chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
 
 def icon():
+    # Core's own visual identity: three adjustable controls on a dark,
+    # brass-framed panel, rather than FarmChunk's sector/compass icon.
     rows = bytearray()
     for y in range(256):
         rows.append(0)
         for x in range(256):
             color = rgb("surface-1")
-            if 30 <= x <= 225 and 30 <= y <= 225:
-                color = rgb("surface-2")
-                if min(x - 30, 225 - x, y - 30, 225 - y) < 4:
+            if 12 <= x <= 243 and 12 <= y <= 243:
+                edge = min(x - 12, 243 - x, y - 12, 243 - y)
+                if edge < 3 or 6 <= edge < 8:
                     color = rgb("line-strong")
-                elif abs(x - 128) < 2 or abs(y - 128) < 2:
-                    color = rgb("line-control")
-            # Direction arrow inside the sector.
-            px, py = x - 155, y - 104
-            if -23 <= py <= 25 and abs(px) <= (py + 23) * 0.52 and (py < 9 or abs(px) > (py - 9) * 0.75):
-                color = rgb("accent")
+                elif edge >= 9:
+                    color = rgb("surface-2")
+            if 38 <= x <= 217 and 38 <= y <= 217:
+                for center, handle in ((76, 91), (128, 164), (180, 119)):
+                    if abs(y - center) <= 6 and 44 <= x <= 211:
+                        color = rgb("line-control")
+                        if x <= handle:
+                            color = rgb("accent")
+                    if abs(x - handle) <= 11 and abs(y - center) <= 18:
+                        color = rgb("surface-1")
+                        if abs(x - handle) >= 8 or abs(y - center) >= 15:
+                            color = rgb("accent")
             rows.extend(color)
     return (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0))
             + png_chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + png_chunk(b"IEND", b""))
