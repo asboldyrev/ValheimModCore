@@ -16,6 +16,13 @@ static class Program
         Check(UiLayout.ContentWidth(400,22,64,200)==200,"max width");
         Check(ValheimDesign.Density(false).Padding==12,"legacy regular");
         Check(ValheimDesign.Density(true).Gap==4,"legacy compact");
-        Console.WriteLine("Layout tests passed.");
+        Check(UiLayout.NormalizeProgress(-.1f)==0,"progress lower clamp");
+        Check(UiLayout.NormalizeProgress(1.2f)==1,"progress upper clamp");
+        Check(UiLayout.NormalizeProgress(float.NaN)==0,"progress invalid value");
+        Check(UiLayout.NormalizeProgress(float.PositiveInfinity)==1,"progress infinity");
+        Check(UiLayout.ProgressPercent(0)==0&&UiLayout.ProgressPercent(1)==100,"progress endpoints");
+        Check(UiLayout.ProgressPercent(.73f)==73,"progress live value");
+        Check(UiLayout.ProgressPercent(.734f)==73&&UiLayout.ProgressPercent(.736f)==74,"progress rounding");
+        Console.WriteLine("Layout and progress tests passed.");
     }
 }

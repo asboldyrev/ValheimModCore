@@ -135,12 +135,29 @@ namespace ValheimModCore.UI
             out Vector2 size,float minHeight=32,int padX=12,int padY=8)
         {
             maxWidth=Mathf.Max(maxWidth,2*padX+1);
-            var r=u.Panel(parent,name,Surface.Window,1,false);
+            // A vertical layout can force-expand a child even when its
+            // flexibleWidth is zero. Keep the visible panel in a neutral slot
+            // in that case, so the parent may expand the slot, not the panel.
+            var group=parent==null?null:parent.GetComponent<HorizontalOrVerticalLayoutGroup>();
+            bool needsSlot=group!=null&&group.enabled&&
+                ((group.childControlWidth&&group.childForceExpandWidth)||
+                 (group.childControlHeight&&group.childForceExpandHeight));
+            RectTransform slot=needsSlot?Ui.Node(parent,name+" layout slot"):null;
+            var r=u.Panel(slot!=null?(Transform)slot:parent,name,Surface.Window,1,false);
             var t=u.Text(r,value,TextRole.Caption,Tone.Ink,TextAlignmentOptions.Center,true);
+            t.margin=Vector4.zero;
             float width=Mathf.Min(maxWidth,Mathf.Ceil(t.GetPreferredValues(t.text,10000,0).x)+2*padX);
             float height=Mathf.Max(minHeight,Mathf.Ceil(t.GetPreferredValues(t.text,Mathf.Max(1,width-2*padX),0).y)+2*padY+2);
-            size=new Vector2(width,height);Ui.Size(r,w:width,h:height,flexW:0,flexH:0);
-            r.sizeDelta=size;Ui.Stretch(t.rectTransform,padX,padY,padX,padY);return r;
+            size=new Vector2(width,height);
+            Ui.Size(r,w:width,h:height,flexW:0,flexH:0);
+            if(slot!=null)
+            {
+                Ui.Size(slot,w:width,h:height,flexW:0,flexH:0);
+                slot.sizeDelta=size;
+                Ui.Place(r,new Vector2(0,1),new Vector2(0,1),0,0,width,height);
+            }
+            else r.sizeDelta=size;
+            Ui.Stretch(t.rectTransform,padX,padY,padX,padY);return r;
         }
         private static void Rail(Transform parent,float x,float y,float w,float h,Color c)
         {
@@ -174,15 +191,96 @@ namespace ValheimModCore.UI
             slider.targetGraphic=handle.GetComponent<Image>();slider.minValue=min;slider.maxValue=max;slider.wholeNumbers=whole;
             slider.SetValueWithoutNotify(value);slider.onValueChanged.AddListener(v=>change(v));return slider;
         }
+        // Keep the 0.2.0 signature for already compiled consumers.
         public static TMP_InputField TextInput(this Ui u,Transform parent,string value,Action<string> change,int limit=80,float height=36)
+            =>u.TextInput(parent,value,change,"",limit,height);
+
+        public static TMP_InputField TextInput(this Ui u,Transform parent,string value,Action<string> change,
+            string placeholder,int limit=80,float height=36)
         {
             var r=u.Panel(parent,"Text input",Surface.Card,1,true);Ui.Size(r,h:height,flexW:1,flexH:0);
-            var clip=Ui.Node(r,"Text viewport");Ui.Stretch(clip,7,3,7,3);clip.gameObject.AddComponent<RectMask2D>();
-            var text=u.Text(clip,value,TextRole.Body,Tone.Ink,TextAlignmentOptions.MidlineLeft,false);
-            text.overflowMode=TextOverflowModes.Overflow;Ui.Stretch(text.rectTransform);
+            // TMP needs its text and viewport references before OnEnable
+            // initializes the caret renderer and registers input callbacks.
+            r.gameObject.SetActive(false);
+            var clip=Ui.Node(r,"Text viewport");Ui.Stretch(clip,8,4,8,4);clip.gameObject.AddComponent<RectMask2D>();
+            var hint=u.Text(clip,placeholder??"",TextRole.Body,Tone.Muted,TextAlignmentOptions.MidlineLeft,false);
+            hint.fontStyle=FontStyles.Italic;hint.margin=Vector4.zero;Ui.Stretch(hint.rectTransform);
+            var text=u.Text(clip,"",TextRole.Body,Tone.Ink,TextAlignmentOptions.MidlineLeft,false);
+            text.overflowMode=TextOverflowModes.Overflow;text.margin=Vector4.zero;Ui.Stretch(text.rectTransform);
+            var focus=Ui.Node(r,"Input focus border");Ui.Stretch(focus);
+            for(int i=0;i<4;i++)
+            {
+                var edge=Ui.Node(focus,"Edge");
+                if(i==0){edge.anchorMin=new Vector2(0,0);edge.anchorMax=new Vector2(1,0);edge.offsetMin=Vector2.zero;edge.offsetMax=new Vector2(0,2);}
+                else if(i==1){edge.anchorMin=new Vector2(0,1);edge.anchorMax=new Vector2(1,1);edge.offsetMin=new Vector2(0,-2);edge.offsetMax=Vector2.zero;}
+                else if(i==2){edge.anchorMin=new Vector2(0,0);edge.anchorMax=new Vector2(0,1);edge.offsetMin=Vector2.zero;edge.offsetMax=new Vector2(2,0);}
+                else{edge.anchorMin=new Vector2(1,0);edge.anchorMax=new Vector2(1,1);edge.offsetMin=new Vector2(-2,0);edge.offsetMax=Vector2.zero;}
+                var im=edge.gameObject.AddComponent<Image>();im.color=u.C(Tone.Focus);im.raycastTarget=false;
+            }
+            focus.gameObject.SetActive(false);
             var field=r.gameObject.AddComponent<TMP_InputField>();field.targetGraphic=r.GetComponent<Image>();
-            field.textViewport=clip;field.textComponent=text;field.characterLimit=limit;field.lineType=TMP_InputField.LineType.SingleLine;
-            field.SetTextWithoutNotify(value??"");if(change!=null)field.onValueChanged.AddListener(v=>change(v));return field;
+            field.textViewport=clip;field.textComponent=text;field.placeholder=hint;
+            field.characterLimit=limit;field.lineType=TMP_InputField.LineType.SingleLine;
+            field.transition=Selectable.Transition.None;
+            field.customCaretColor=true;field.caretColor=u.C(Tone.Accent);field.caretWidth=2;field.caretBlinkRate=.75f;
+            field.onFocusSelectAll=false;field.selectionColor=new Color(.65f,.48f,.23f,.65f);
+            field.onSelect.AddListener(_=>focus.gameObject.SetActive(true));
+            field.onDeselect.AddListener(_=>focus.gameObject.SetActive(false));
+            field.SetTextWithoutNotify(value??"");
+            if(change!=null)field.onValueChanged.AddListener(v=>change(v));
+            r.gameObject.SetActive(true);return field;
+        }
+
+        // A read-only indicator; caller supplies live values, never game state.
+        public sealed class ProgressControl
+        {
+            public RectTransform Root {get;}
+            public float Value {get;private set;}
+            private readonly RectTransform fill;
+            private readonly TextMeshProUGUI title,percent,status;
+            private readonly float barHeight,captionHeight;
+            internal ProgressControl(RectTransform root,RectTransform fill,TextMeshProUGUI title,
+                TextMeshProUGUI percent,TextMeshProUGUI status,float barHeight,float captionHeight)
+            {Root=root;this.fill=fill;this.title=title;this.percent=percent;this.status=status;this.barHeight=barHeight;this.captionHeight=captionHeight;}
+            public void SetValue(float normalized)
+            {
+                Value=UiLayout.NormalizeProgress(normalized);
+                fill.anchorMax=new Vector2(Value,1);
+                fill.offsetMin=fill.offsetMax=Vector2.zero;
+                fill.gameObject.SetActive(Value>0);
+                Ui.Set(percent,UiLayout.ProgressPercent(Value)+"%");
+            }
+            public void SetTitle(string value){Ui.Set(title,value??"");title.gameObject.SetActive(!string.IsNullOrEmpty(value));Resize();}
+            public void SetStatus(string value){Ui.Set(status,value??"");status.gameObject.SetActive(!string.IsNullOrEmpty(value));Resize();}
+            private void Resize()
+            {
+                int count=(title.gameObject.activeSelf?1:0)+(status.gameObject.activeSelf?1:0);
+                Ui.Size(Root,h:barHeight+count*(captionHeight+UiLayout.CompactGap),flexH:0);
+            }
+        }
+        public static ProgressControl ProgressBar(this Ui u,Transform parent,float value=0,
+            string title=null,string status=null,Tone fillTone=Tone.Accent,float height=22)
+        {
+            height=Mathf.Max(12,height);
+            var root=u.Stack(parent,"Progress",0,UiLayout.CompactGap);
+            Ui.Size(root,w:0,flexW:1,flexH:0);
+            float captionHeight=Mathf.Max(20,u.M.Caption+6);
+            var label=u.Text(root,"",TextRole.Caption,Tone.Ink,wrap:false,strong:true);
+            Ui.Size(label.rectTransform,h:captionHeight,flexH:0);
+            var row=u.Row(root,"Progress value",UiLayout.CompactGap);
+            Ui.Size(row,h:height,flexH:0);
+            var track=u.Panel(row,"Progress track",Surface.Track,1,false);
+            Ui.Size(track,w:0,h:height,flexW:1,flexH:0);
+            var inner=Ui.Node(track,"Progress viewport");Ui.Stretch(inner,2,2,2,2);
+            var fill=Ui.Node(inner,"Progress fill");Ui.Stretch(fill);
+            var im=fill.gameObject.AddComponent<Image>();im.color=u.C(fillTone);im.raycastTarget=false;
+            var percent=u.Text(row,"0%",TextRole.Caption,Tone.Ink,TextAlignmentOptions.MidlineRight,false,true);
+            percent.overflowMode=TextOverflowModes.Overflow;
+            Ui.Size(percent.rectTransform,w:52,h:height,flexW:0,flexH:0);
+            var detail=u.Text(root,"",TextRole.Caption,Tone.Muted,wrap:false);
+            Ui.Size(detail.rectTransform,h:captionHeight,flexH:0);
+            var result=new ProgressControl(root,fill,label,percent,detail,height,captionHeight);
+            result.SetTitle(title);result.SetStatus(status);result.SetValue(value);return result;
         }
     }
 }

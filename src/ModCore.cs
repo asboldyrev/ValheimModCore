@@ -11,7 +11,7 @@ namespace ValheimModCore
 {
     public static class ModCore
     {
-        public const string Guid="asboldyrev.valheim.modcore", Version="0.2.0";
+        public const string Guid="asboldyrev.valheim.modcore", Version="0.2.1";
         public enum DensityMode { Regular, Compact }
         public enum LabelLanguage { Auto, English, Russian, German }
         internal static readonly List<ModRegistration> Mods=new List<ModRegistration>();

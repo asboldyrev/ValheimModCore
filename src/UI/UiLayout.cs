@@ -22,6 +22,8 @@ namespace ValheimModCore.UI
             foreach(float h in heights){if(h<0||float.IsNaN(h)||float.IsInfinity(h))throw new ArgumentOutOfRangeException(nameof(heights));result+=h;}
             return result;
         }
+        public static float NormalizeProgress(float value)=>float.IsNaN(value)?0f:Math.Max(0f,Math.Min(1f,value));
+        public static int ProgressPercent(float value)=>(int)Math.Round(NormalizeProgress(value)*100,MidpointRounding.AwayFromZero);
         public static float ContentWidth(float preferred,float extra,float min,float max)
         {
             if(min<0||max<min||extra<0)throw new ArgumentOutOfRangeException();

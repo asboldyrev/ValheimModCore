@@ -19,7 +19,7 @@ jobs:
       - run: python3 package_mod.py
       - uses: actions/upload-artifact@v4
         with:
-          name: ValheimModCore-0.2.0
+          name: ValheimModCore-0.2.1
           path: |
             src/bin/Release/net462/ValheimModCore.dll
             README.md
@@ -27,6 +27,6 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: ValheimModCore-0.2.0-Thunderstore
+          name: ValheimModCore-0.2.1-Thunderstore
           path: dist/*.zip
           if-no-files-found: error

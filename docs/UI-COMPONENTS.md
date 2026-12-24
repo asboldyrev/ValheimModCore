@@ -1,4 +1,4 @@
-# Shared UI components — Core 0.2.0
+# Shared UI components — Core 0.2.1
 
 All methods are Unity main-thread APIs in ValheimModCore.UI. Existing Ui methods and IUiTheme remain unchanged. New components are extension methods on Ui, in UiComponents. Colors, art and typography resolve through the current theme; the mod owns state, callbacks, placement and disposal. No gameplay or map-specific types.
 
@@ -35,3 +35,11 @@ Default panel geometry is 12 padding, 6 gap; pass explicit padding/gap or Compac
 Developer gallery: Escape → Mod settings → General → Developer → Show UI component gallery. Scroll down to samples. Verify click/hover, selected/disabled states, copy, switch, slider, text input, spacing, scale and localization. Gallery uses current global density fonts but the settings canvas has its independent scale. Sample state is not persisted. No new theme adapter.
 
 Migration order: Core 0.2.0 game test with old clients → Navigation 0.2.3 → FarmChunkClient 0.7.4. Keep current published branches and packages until tests pass. No changes to server. CI tests geometry and compilation, not Unity rendering or actual binary loading.
+
+## 0.2.1 additions
+
+`FittedLabel` keeps its visible rect at the measured size inside force-expanding horizontal/vertical layouts using a neutral layout slot. The returned rect is the visible panel; if a slot was created, dispose its parent slot together with the panel (normally clear/dispose the containing view). For absolute placement use a parent without a controlling layout group. Supply maxWidth appropriate for the container. The gallery demonstrates measured sizes and wrapping.
+
+`TextInput(parent, value, change, placeholder, limit, height)` is an additive overload with localized placeholder supplied by the caller. The original signature is retained. TMP components are initialized while inactive, then activated, with a themed caret and focus border. Host still owns gameplay input routing. Test typing, selection, cursor movement and focus loss in Unity.
+
+`var progress = ui.ProgressBar(parent, .73f, "Taming", "Sample status");` returns a `UiComponents.ProgressControl` with `Root`, `Value`, `SetValue(float)`, `SetTitle(string)` and `SetStatus(string)`. Values are normalized 0..1, clamped (NaN maps to 0; callers should hide the bar or provide an explicit unknown status when data is missing). Percent text is rounded to a whole percent. SetValue changes only the fill and percentage, without rebuilding the view. Title and status are optional, single-line labels. Fill color uses semantic Tone.Accent by default, optionally Tone.Success/Warning/etc. The indicator is read-only and sends no game actions. Only the gallery slider changes the demo value. New consumers should require Core 0.2.1.

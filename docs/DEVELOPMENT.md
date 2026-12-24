@@ -46,3 +46,7 @@ Runtime regression checks: settings header height, close/fold buttons remain squ
 ## 0.2.0 — shared component API
 
 See UI-COMPONENTS.md. Additive API in ValheimModCore.UI; IUiTheme remains unchanged. The CLR AssemblyVersion remains 0.1.2.0 while plugin, package and file versions are 0.2.0. Existing consumer DLLs should continue loading; verify in-game. New consumers must declare minimum Core 0.2.0. Existing settings controls are retained except that the slider delegates to the shared implementation.
+
+## 0.2.1
+
+See UI-COMPONENTS.md for fitted-label layout slots, the text input overload and live progress control. Keep CLR AssemblyVersion at 0.1.2.0. Test actual input focus/caret and layout in-game before migrating Navigation and FarmChunkClient.
