@@ -42,3 +42,7 @@ Test all button edges, scrollbars, slider dragging, pause entry, close and Escap
 Buttons are fixed-height layout leaves with an anchored centered caption, instead of a nested layout group that propagates flexible height. The settings header has an explicit non-flexible height; the settings body retains flexible height. Header, toolbar and shortcut buttons use the same component. Added shared Metric tiles with fixed height, separate caption and value regions, scalable data-face numbers and no numeric ellipsis cutoff. Existing modal layering, scale, input blocker and configuration are unchanged.
 
 Runtime regression checks: settings header height, close/fold buttons remain square where requested, toolbar and sidebar labels, long localized labels, all three statistics values including zero and active/limit, Regular/Compact, scale 60–125%, scrollable long farm list and repeated server refresh. CI compilation is not a Unity layout/render test.
+
+## 0.2.0 — shared component API
+
+See UI-COMPONENTS.md. Additive API in ValheimModCore.UI; IUiTheme remains unchanged. The CLR AssemblyVersion remains 0.1.2.0 while plugin, package and file versions are 0.2.0. Existing consumer DLLs should continue loading; verify in-game. New consumers must declare minimum Core 0.2.0. Existing settings controls are retained except that the slider delegates to the shared implementation.

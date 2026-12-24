@@ -109,7 +109,7 @@ namespace ValheimModCore
             float factor=canvas.Scale(appliedMenuScale);
             float w=Mathf.Min(840,Screen.width/factor-32),h=Mathf.Min(720,Screen.height/factor-32);
             if(w<360||h<200){Close();return;}
-            string state=ModCore.CurrentLanguage+"|"+ModCore.RegistryVersion+"|"+w+"|"+h;
+            string state=ModCore.CurrentLanguage+"|"+ModCore.RegistryVersion+"|"+w+"|"+h+"|"+ModCore.DeveloperGallery.Value;
             if((dirty||state!=revision)&&!Input.GetMouseButton(0))
             {
                 Build(w,h);revision=state;dirty=false;
@@ -170,6 +170,7 @@ namespace ValheimModCore
                 }
                 catch(Exception e){ModCore.Log.LogWarning("Settings section "+selected.Id+": "+e.Message);}
             }
+            if(selected!=null&&selected.Id==ModCore.Guid&&ModCore.DeveloperGallery.Value)UiPlayground.Build(ModCore.UI,content);
             U.Rule(window);
             U.Text(window,L("Changes apply immediately. Hotkey conflicts are checked between registered mods.",
                 "Изменения применяются сразу. Конфликты клавиш проверяются между зарегистрированными модами.",
@@ -224,18 +225,7 @@ namespace ValheimModCore
             }
         }
         private Slider MakeSlider(Transform parent,float min,float max,bool whole,float value,Action<float> change)
-        {
-            var r=Ui.Node(parent,"Slider");Ui.Size(r,h:28,flexW:1);
-            var hit=r.gameObject.AddComponent<Image>();hit.color=Color.clear;hit.raycastTarget=true;
-            var track=U.Panel(r,"Track",Surface.Track);Ui.Stretch(track,8,9,8,9);
-            var fillArea=Ui.Node(r,"Fill area");Ui.Stretch(fillArea,9,10,9,10);
-            var fill=U.Panel(fillArea,"Fill",Surface.Fill);Ui.Stretch(fill);
-            var handles=Ui.Node(r,"Handle area");Ui.Stretch(handles,10,3,10,3);
-            var handle=U.Panel(handles,"Handle",Surface.Button);handle.sizeDelta=new Vector2(18,0);
-            var slider=r.gameObject.AddComponent<Slider>();slider.fillRect=fill;slider.handleRect=handle;
-            slider.targetGraphic=handle.GetComponent<Image>();slider.minValue=min;slider.maxValue=max;slider.wholeNumbers=whole;
-            slider.SetValueWithoutNotify(value);slider.onValueChanged.AddListener(v=>change(v));return slider;
-        }
+            =>U.Slider(parent,min,max,whole,value,change);
         private static void Safe(Action a){try{a();}catch(Exception e){ModCore.Log.LogWarning("Setting action: "+e.Message);}}
         private static readonly KeyCode[] Keys=Enum.GetValues(typeof(KeyCode)).Cast<KeyCode>().Distinct()
             .Where(k=>k!=KeyCode.None&&(int)k<323&&k!=KeyCode.LeftShift&&k!=KeyCode.RightShift&&

@@ -2,7 +2,7 @@
 
 A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-**Version 0.1.2 — first public experimental release.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
+**Version 0.2.0 — experimental shared component library.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
 ![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
 
@@ -40,12 +40,16 @@ Open the in-game settings menu and select General. Registered compatible mods ha
 
 The settings window's own scale changes on slider release so that the control does not move while dragging it. Other panels using Core can preview their scale immediately. Config file: `BepInEx/config/asboldyrev.valheim.modcore.cfg`.
 
+## Developer mode
+
+General → Developer → Show UI component gallery. The gallery is disabled by default; samples do not change game settings. It demonstrates button states, icon buttons, filters, switches, sliders, inputs and spacing.
+
 ## For mod developers
 
-Reference `ValheimModCore.dll` and declare a BepInEx dependency with GUID `asboldyrev.valheim.modcore`, minimum version `0.1.2`. Add Thunderstore dependency:
+Reference `ValheimModCore.dll` and declare a BepInEx dependency with GUID `asboldyrev.valheim.modcore`, minimum version `0.2.0` for the new component API. Add Thunderstore dependency:
 
 ```text
-asboldyrev-ValheimModCore-0.1.2
+asboldyrev-ValheimModCore-0.2.0
 ```
 
 Register your mod after Core initialization and dispose the registration when your plugin is destroyed. Pass existing BepInEx ConfigEntry values to the settings registry. Example (inside your plugin, with your own configuration entries):
@@ -63,7 +67,7 @@ var ui = ModCore.UI;
 
 Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme; each mod owns and disposes its own windows. Make API calls on the Unity main thread. Do not redistribute a second Core DLL inside dependent mods. The API is experimental and may change before 1.0.
 
-[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.1.2) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
+[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/experimental/0.2.0) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
 
 ## Known limitations
 
@@ -75,3 +79,5 @@ Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme
 ## License and credits
 
 MIT. UI components and original procedural art originated in the author's FarmChunkClient project. Fonts already loaded by the game are used at runtime. No game DLLs, external fonts or third-party UI assets are distributed. Development uses AI-assisted code generation.
+
+The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/experimental/0.2.0/docs/UI-COMPONENTS.md).

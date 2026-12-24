@@ -18,3 +18,10 @@
 ## 0.1.0 — Internal test
 
 - Initial native UI, settings menu and mod registry.
+
+## 0.2.0 (experimental)
+
+- Add shared layout geometry, opaque stacked panels, flat rows, fitted labels, decorative frames, selected/inactive button states, icon/copy buttons, compact filter chips, high-contrast switches, sliders and text inputs.
+- Optional UI Playground inside General settings (off by default).
+- Preserve 0.1.2 public method signatures and IUiTheme, and retain CLR assembly version for existing consumers. Runtime compatibility still needs testing.
+- Existing settings slider delegates to shared component. No new server or gameplay functionality.

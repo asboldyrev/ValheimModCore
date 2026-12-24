@@ -17,7 +17,7 @@ namespace ValheimModCore.UI
     public static class ValheimDesign
     {
         public const string Id="valheim-native";
-        public const string Version="1.0.0";
+        public const string Version="1.1.0";
         public const int WindowWidth=500, WindowMaxHeight=820, HudWidth=440;
         public static Metrics Density(bool compact) => compact
             ? new Metrics(8,4,27,30,18,16,13,22)
