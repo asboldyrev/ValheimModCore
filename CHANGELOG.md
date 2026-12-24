@@ -1,6 +1,22 @@
 # Changelog
 
-## 0.1.2 — First planned public release
+## 0.2.1 — Public update
+
+- Add a reusable native component library: balanced panels, fitted labels, icon and copy buttons, compact filters, selected states, switches, sliders and text inputs.
+- Add an optional developer UI gallery, disabled by default.
+- Fix content-sized labels under force-expanding Unity layouts and improve input caret, focus feedback and placeholders.
+- Add read-only progress indicators with live updates, optional title and status, and theme-based colors.
+- Retain the 0.1.2 public API, plugin GUID and CLR assembly identity. Author verified the gallery and existing Navigation and FarmChunkClient interfaces in game.
+- No gameplay, save format, server or dependency changes.
+
+## 0.2.0 — Internal test
+
+- Add shared layout geometry, opaque stacked panels, flat rows, fitted labels, decorative frames, selected/inactive button states, icon/copy buttons, compact filter chips, high-contrast switches, sliders and text inputs.
+- Optional UI Playground inside General settings (off by default).
+- Preserve 0.1.2 public method signatures and IUiTheme, and retain CLR assembly version for existing consumers. This intermediate build was superseded by 0.2.1.
+- Existing settings slider delegates to shared component. No new server or gameplay functionality.
+
+## 0.1.2 — First public release
 
 - Fixed button height, centered captions and independent metric value regions.
 - Native shared UI components and one original Valheim theme.
@@ -18,17 +34,3 @@
 ## 0.1.0 — Internal test
 
 - Initial native UI, settings menu and mod registry.
-
-## 0.2.0 (experimental)
-
-- Add shared layout geometry, opaque stacked panels, flat rows, fitted labels, decorative frames, selected/inactive button states, icon/copy buttons, compact filter chips, high-contrast switches, sliders and text inputs.
-- Optional UI Playground inside General settings (off by default).
-- Preserve 0.1.2 public method signatures and IUiTheme, and retain CLR assembly version for existing consumers. Runtime compatibility still needs testing.
-- Existing settings slider delegates to shared component. No new server or gameplay functionality.
-
-## 0.2.1 (experimental)
-
-- Fix content-sized labels inside force-expanding Unity layouts; add short, long and wrapped gallery samples.
-- Initialize TMP inputs before activation, with visible caret, focus outline and optional placeholder. Existing signature remains available.
-- Add reusable read-only ProgressBar/ProgressControl with clamped normalized values, optional title/status, semantic fill tone and in-place updates. Gallery includes live slider and endpoints.
-- Preserve existing assembly identity and API. No gameplay or consumer mod changes.

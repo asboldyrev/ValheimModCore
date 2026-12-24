@@ -2,7 +2,7 @@
 
 A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-**Version 0.2.1 — experimental shared component library.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
+**Version 0.2.1 — public shared component library update.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
 ![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
 
@@ -42,7 +42,14 @@ The settings window's own scale changes on slider release so that the control do
 
 ## Developer mode
 
-General → Developer → Show UI component gallery. The gallery is disabled by default; samples do not change game settings. It demonstrates button states, icon buttons, filters, switches, sliders, inputs and spacing.
+General → Developer → Show UI component gallery. The gallery is disabled by default; samples do not change game settings. It demonstrates button states, icon buttons, filters, switches, sliders, text inputs, live progress bars and content-fitted layout.
+
+## What's new in 0.2.1
+
+- Expanded shared native UI component API, including balanced panel spacing, compact filters, selected icon buttons, switches, text inputs and live progress bars.
+- Optional in-game developer gallery with interactive samples.
+- Fixed content-fitted labels, input caret and focus feedback.
+- Existing public API and CLR assembly identity remain compatible with the 0.1.2 clients. The framework remains experimental before 1.0.
 
 ## For mod developers
 
@@ -67,19 +74,19 @@ var ui = ModCore.UI;
 
 Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme; each mod owns and disposes its own windows. Make API calls on the Unity main thread. Do not redistribute a second Core DLL inside dependent mods. The API is experimental and may change before 1.0.
 
-[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/experimental/0.2.1) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
+[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.2.1) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
 
 ## Known limitations
 
 - The menu button is separate from the vanilla pause button list.
 - Hotkey conflict detection covers registered actions, not every vanilla or external mod shortcut. Actions with the same main key are conservatively considered conflicting.
 - No HUD drag editor, alternative theme adapters or automatic integration of arbitrary mods.
-- Compatibility with every UI overhaul, input device, localization and screen size has not been verified. Initial in-game testing was performed by the author; report problems with game and mod versions and relevant BepInEx logs.
+- Compatibility with every UI overhaul, input device, localization and screen size has not been verified. The author verified the 0.2.1 gallery and existing Navigation and FarmChunkClient interfaces in game; report problems with game and mod versions and relevant BepInEx logs.
 
 ## License and credits
 
 MIT. UI components and original procedural art originated in the author's FarmChunkClient project. Fonts already loaded by the game are used at runtime. No game DLLs, external fonts or third-party UI assets are distributed. Development uses AI-assisted code generation.
 
-The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/experimental/0.2.1/docs/UI-COMPONENTS.md).
+The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/release/0.2.1/docs/UI-COMPONENTS.md).
 
 Core 0.2.1 fixes content-fitted labels under force-expanding layouts, improves native TMP input focus, and adds live read-only progress indicators. The developer gallery includes examples at 0%, 73% and 100%, with a slider to test live updates.

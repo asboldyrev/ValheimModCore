@@ -50,3 +50,7 @@ See UI-COMPONENTS.md. Additive API in ValheimModCore.UI; IUiTheme remains unchan
 ## 0.2.1
 
 See UI-COMPONENTS.md for fitted-label layout slots, the text input overload and live progress control. Keep CLR AssemblyVersion at 0.1.2.0. Test actual input focus/caret and layout in-game before migrating Navigation and FarmChunkClient.
+
+## Public release 0.2.1
+
+The author confirmed the gallery and existing client interfaces in game. Release packaging changes documentation and manifest website only; runtime source is unchanged from the tested experimental commit. To update Thunderstore, upload the inner asboldyrev-ValheimModCore-0.2.1.zip under the existing asboldyrev team. Retain the package name and increment the version for every subsequent public upload.
