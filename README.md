@@ -1,44 +1,73 @@
-# ValheimModCore 0.1.2 (experimental)
+# ValheimModCore
 
-Client-only BepInEx plugin providing common native Unity uGUI and TextMeshPro components, one original Valheim theme, live settings and registered hotkeys. No server dependency or world changes. No third-party UI adapters, web runtime or external assets.
+A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-Install the DLL on the client. Open Escape in a world: a separate Mod settings button is displayed near the bottom of the pause screen. It is not injected into the vanilla button list. Menu visibility detection and game input need in-game testing. Existing EventSystem is reused. No extra shortcut is needed for settings. Close the window or resume the game. Change values live; BepInEx persists config entries. Core default scale is 80% at 1080p. Settings menu has its own 60–125% scale (default 80%). Its own scale is applied when the pointer is released; HUD/window scales preview immediately. EN/RU/DE labels, English fallback. Registered keys can be unassigned or combinations; same main key conflicts are conservatively blocked within the registry. No promise of detecting vanilla or arbitrary external bindings. Choice controls cycle options on click in this initial version.
+**Version 0.1.2 — first public experimental release.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
-## Developer API
+## Features
 
-Reference ValheimModCore.dll (do not bundle duplicate copies), use BepInDependency(ModCore.Guid, ModCore.Version) and register in Awake after Core initializes. Dispose your registration in OnDestroy. All API calls on Unity main thread.
+- Open **Escape → Mod settings** using the button near the bottom of the pause screen. No extra shortcut is required.
+- Adjust interface scale, settings-menu scale, background opacity and density in game. Changes are saved through BepInEx.
+- English, Russian and German mod labels; automatic game-language detection, with English fallback.
+- Reusable native Unity uGUI and TextMeshPro components: windows, buttons, rows, cards, metrics, icons, progress bars and scroll areas.
+- One original dark, warm Valheim-inspired theme. No web runtime, external UI framework or mandatory third-party UI mod.
+- Registered actions can use configurable key combinations or remain unassigned. The manager warns about overlapping main keys among registered actions.
+- Modal settings window blocks pointer interaction with other Core windows while keeping them visible for previews.
+
+## Installation
+
+Install with r2modman, Thunderstore Mod Manager or a compatible manager. BepInExPack for Valheim is the only declared dependency.
+
+For manual installation, extract the package's `plugins/ValheimModCore.dll` into `BepInEx/plugins/ValheimModCore/`. Remove older duplicate copies before starting the game.
+
+Install **on the client only**. Dedicated servers and other players do not need Core. It does not add gameplay mechanics, prefabs or save data.
+
+## Settings
+
+Open the in-game settings menu and select General. Registered compatible mods have their own sections.
+
+| Setting | Default | Range / options |
+| --- | --- | --- |
+| Interface scale | 80% | 60–150% |
+| Settings menu scale | 80% | 60–125% |
+| Panel opacity | 94% | 80–100% |
+| Density | Regular | Regular / Compact |
+| Language | Auto | Game language / English / Russian / German |
+
+The settings window's own scale changes on slider release so that the control does not move while dragging it. Other panels using Core can preview their scale immediately. Config file: `BepInEx/config/asboldyrev.valheim.modcore.cfg`.
+
+## For mod developers
+
+Reference `ValheimModCore.dll` and declare a BepInEx dependency with GUID `asboldyrev.valheim.modcore`, minimum version `0.1.2`. Add Thunderstore dependency:
+
+```text
+asboldyrev-ValheimModCore-0.1.2
+```
+
+Register your mod after Core initialization and dispose the registration when your plugin is destroyed. Pass existing BepInEx ConfigEntry values to the settings registry. Example (inside your plugin, with your own configuration entries):
 
 ```csharp
-using ValheimModCore;
-using ValheimModCore.UI;
 var mod = ModCore.RegisterMod("example.myplugin", "Example");
 var section = mod.AddSection("Display");
 section.AddToggle(showHud, () => "Show HUD");
 section.AddSlider(scale, () => "Scale", 60, 150);
-section.AddHotkey("hud", key, () => "Toggle HUD", () => showHud.Value = !showHud.Value);
+section.AddHotkey("hud", key, () => "Toggle HUD",
+    () => showHud.Value = !showHud.Value);
 var ui = ModCore.UI;
-// use ui.Panel, ui.Text, ui.Button, ui.ScrollArea, etc.
+// Use ui.Panel, ui.Text, ui.Button, ui.Metric, ui.ScrollArea, etc.
 ```
 
-All settings are explicit opt-in ConfigEntry registrations. Technical entries remain in their mod's cfg. Core owns shared theme and components; each mod owns its windows and disposes them. IUiTheme supports future extensions but only ValheimTheme is instantiated now. Design source: src/UI. No general HUD drag editor, full external-hotkey discovery or alternate theme providers in this version. API experimental.
+Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme; each mod owns and disposes its own windows. Make API calls on the Unity main thread. Do not redistribute a second Core DLL inside dependent mods. The API is experimental and may change before 1.0.
 
-Test pause menu and settings input, keyboard shortcuts, config persistence, language, live scale/density/opacity, long lists and reconnect. Compilation is not a game test.
+[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.1.2) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
 
-UI code originated in the same author's FarmChunkClient 0.6.0; independently generated art and game-loaded fonts, no redistributed game assets. MIT.
+## Known limitations
 
-Consumers may multiply InterfaceScale by a per-window override. SettingsOpen is exposed for optional preview behavior. The Core menu scale is independent of the global HUD/window scale.
+- The menu button is separate from the vanilla pause button list.
+- Hotkey conflict detection covers registered actions, not every vanilla or external mod shortcut. Actions with the same main key are conservatively considered conflicting.
+- No HUD drag editor, alternative theme adapters or automatic integration of arbitrary mods.
+- Compatibility with every UI overhaul, input device, localization and screen size has not been verified. Initial in-game testing was performed by the author; report problems with game and mod versions and relevant BepInEx logs.
 
-## 0.1.1 — layering and interaction fix
+## License and credits
 
-- Shared UiLayers policy: ordinary foreground windows 32760, pause entry 32765, modal 32767, plus highest available sorting layer for these canvases. Core does not reorder third-party canvases. HUD keeps its original lower priority.
-- Modal fullscreen pointer blocker, small dim overlay, and other Core raycasters suspended until close/disposal. Other windows remain visible. Game/third-party keyboard handling that bypasses Unity EventSystem is not intercepted; actual pointer and controller routing must be tested in game.
-- Center captions inside flexible buttons; decorative text, slider parts and scrollbar handles do not capture pointer events separately from their controls. Selected tab styling is distinct from pointer hover; no persistent highlight caused solely by Unity selected state.
-- Apply Canvas.scaleFactor directly and synchronously, avoiding a frame of mismatch between CanvasScaler and manual coordinates. Smaller compact settings layout (840x720 logical maximum), independent scale 60–125%, default 80%.
-
-Test all button edges, scrollbars, slider dragging, pause entry, close and Escape/resume, vanilla menu, inventory and minimap overlap, and compare scale before/after release. Check that the modal blocks clicks outside its window and that other Core windows accept clicks again after closing. These are runtime tests; a successful CI build does not verify them.
-
-## 0.1.2 — layout regression fix
-
-Buttons are fixed-height layout leaves with an anchored centered caption, instead of a nested layout group that propagates flexible height. The settings header has an explicit non-flexible height; the settings body retains flexible height. Header, toolbar and shortcut buttons use the same component. Added shared Metric tiles with fixed height, separate caption and value regions, scalable data-face numbers and no numeric ellipsis cutoff. Existing modal layering, scale, input blocker and configuration are unchanged.
-
-Runtime regression checks: settings header height, close/fold buttons remain square where requested, toolbar and sidebar labels, long localized labels, all three statistics values including zero and active/limit, Regular/Compact, scale 60–125%, scrollable long farm list and repeated server refresh. CI compilation is not a Unity layout/render test.
+MIT. UI components and original procedural art originated in the author's FarmChunkClient project. Fonts already loaded by the game are used at runtime. No game DLLs, external fonts or third-party UI assets are distributed. Development uses AI-assisted code generation.

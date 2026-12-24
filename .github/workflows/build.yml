@@ -1,7 +1,7 @@
 name: Build ValheimModCore
 on:
   push:
-    branches: [main, 'experimental/**']
+    branches: [main, 'experimental/**', 'release/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,6 +26,6 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: ValheimModCore-0.1.2-r2modman
+          name: ValheimModCore-0.1.2-Thunderstore
           path: dist/*.zip
           if-no-files-found: error

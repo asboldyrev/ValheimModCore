@@ -1,6 +1,7 @@
 """Create a local Thunderstore/r2modman package from the compiled client DLL."""
 from pathlib import Path
 import json
+import re
 import struct
 import zlib
 import zipfile
@@ -14,8 +15,12 @@ def rgb(key):
     return tuple(bytes.fromhex(palette[key]))
 version = ET.parse(ROOT / "src/ValheimModCore.csproj").findtext(".//Version")
 assert version == manifest["version_number"], "Manifest and assembly versions differ"
+assert re.fullmatch(r"[A-Za-z0-9_]{1,128}", manifest["name"])
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+assert 0 < len(manifest["description"]) <= 250
+assert manifest["dependencies"] == ["denikson-BepInExPack_Valheim-5.4.2360"]
 dll = ROOT / "src" / "bin" / "Release" / "net462" / "ValheimModCore.dll"
-assert dll.is_file(), "Build the client first"
+assert dll.is_file() and dll.stat().st_size>0, "Build Core first"
 
 # Original, procedurally drawn package icon. PNG 256 x 256, no external assets.
 def png_chunk(kind, data):
@@ -47,13 +52,17 @@ target = dist / f"asboldyrev-ValheimModCore-{version}.zip"
 with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as z:
     z.write(ROOT / "manifest.json", "manifest.json")
     z.write(ROOT / "README.md", "README.md")
+    z.write(ROOT / "CHANGELOG.md", "CHANGELOG.md")
     z.write(REPO / "LICENSE", "LICENSE")
     z.writestr("icon.png", icon())
     z.write(dll, "plugins/ValheimModCore.dll")
 with zipfile.ZipFile(target) as z:
     assert z.testzip() is None
-    expected = {"manifest.json", "README.md", "LICENSE", "icon.png", "plugins/ValheimModCore.dll"}
+    expected = {"manifest.json", "README.md", "CHANGELOG.md", "LICENSE", "icon.png", "plugins/ValheimModCore.dll"}
     assert set(z.namelist()) == expected
-    assert json.loads(z.read("manifest.json"))["version_number"] == version
+    assert json.loads(z.read("manifest.json")) == manifest
+    assert z.read("plugins/ValheimModCore.dll") == dll.read_bytes()
+    for name in ("README.md", "CHANGELOG.md", "LICENSE"):
+        assert z.read(name).decode("utf-8").strip()
     assert struct.unpack(">II", z.read("icon.png")[16:24]) == (256, 256)
 print(f"Verified package: {target}")
