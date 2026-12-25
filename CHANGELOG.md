@@ -4,7 +4,8 @@
 
 - Optional client achievement eligibility override in General → Achievements, off by default, with persistent three-language cheat warning and live status.
 - Detect known external achievement plugins, old patcher files and foreign patches on achievement gates; suspend Core's own override on conflict.
-- Toggle on/off without changing character/world/item cheat flags, existing statistics, Steam unlocks or commands. No server changes.
+- Toggle on/off without changing character/world/item cheat flags, issuing Steam unlocks directly or changing commands. No server changes.
+- Optional recorded-progress restoration, off by default: max merge into the general achievement bucket only, preserving difficulty buckets and excluding cheat/command statistics. Native checks determine unlocks; saved history must exist.
 - Keep existing public API, assembly identity, config keys and dependencies. Runtime verification required.
 
 

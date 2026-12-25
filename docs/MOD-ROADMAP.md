@@ -5,7 +5,7 @@ Goal: replace the author's installed third-party convenience mods with independe
 ## Installed mods
 
 - NavCompass and MapCoordinatesDisplay: replaced by ValheimNavigation 1.0.0.
-- MidnightMods AchievementEnabler: optional eligibility override in Core 0.2.2 (experimental; not a full historical-stat repair or cheat-flag cleaner).
+- MidnightMods AchievementEnabler: optional eligibility override and recorded general achievement progress restoration in Core 0.2.2 (experimental; no cheat-flag cleaning or difficulty inference).
 - EquipmentAndQuickSlots: next candidate, inventory/quick-slot design and item-safety review required.
 - Declutter: candidate, review exact visual clutter options before implementation.
 - RecipePinner: candidate, pinned recipes and future crafting planner.

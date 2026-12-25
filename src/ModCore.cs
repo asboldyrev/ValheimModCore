@@ -98,12 +98,17 @@ namespace ValheimModCore
             general.AddAction(()=>Translate("Reset interface settings","Сбросить настройки интерфейса","Oberfläche zurücksetzen"),()=>{
                 Scale.Value=80;MenuScale.Value=80;Opacity.Value=94;Density.Value=DensityMode.Regular;Language.Value=LabelLanguage.Auto;});
             var allow=config.Bind("Achievements","EnableAchievements",false,"Allow achievement progress even with mods or cheats. This can make cheated actions count; unlocked achievements cannot be undone by disabling this setting.");
-            Achievements=new AchievementSupport(allow,log);
+            var restore=config.Bind("Achievements","RestoreRecordedProgress",false,"Restore previously recorded general achievement statistics once per character session while Core achievement support is active. May include cheated actions; progress persists.");
+            Achievements=new AchievementSupport(allow,restore,log);
             var achievements=core.AddSection(()=>Translate("Achievements","Достижения","Erfolge"));
             achievements.AddGuardedToggle(allow,()=>Translate("Enable achievements with mods","Разрешить достижения с модами","Erfolge mit Mods erlauben"),
                 ()=>Achievements.CanChange,()=>Translate("Warning: this bypasses achievement restrictions, including cheat checks. Cheated actions may count. Disabling does not revoke achievements already unlocked.",
                 "Внимание: настройка обходит ограничения достижений, включая проверку читов. Получать достижения можно и с использованием читов. Отключение не отменяет уже полученные достижения.",
                 "Warnung: Achievement-Sperren einschließlich Cheat-Prüfungen werden umgangen. Cheats können zählen. Bereits freigeschaltete Erfolge bleiben erhalten."),()=>Achievements.Status());
+            achievements.AddGuardedToggle(restore,()=>Translate("Restore recorded achievement progress","Восстановить записанный прогресс достижений","Gespeicherten Achievement-Fortschritt wiederherstellen"),
+                ()=>Achievements.CanRestoreChange,()=>Translate("Copies only recorded statistics into general achievement progress. May include cheated actions. Does not grant difficulty-specific progress. Changes persist in the character save; back up first.",
+                "Переносит только записанную статистику в общий прогресс достижений. Могут учитываться действия с читами. Прогресс за повышенную сложность не добавляется. Изменения сохраняются в персонаже; сделайте резервную копию.",
+                "Überträgt nur gespeicherte Statistiken in allgemeine Erfolge. Cheats können zählen. Kein schwierigkeitsbezogener Fortschritt. Änderungen bleiben im Charakterstand; zuerst sichern."),()=>Achievements.RestoreStatus());
             core.AddSection(()=>Translate("Developer","Разработчик","Entwickler"))
                 .AddToggle(DeveloperGallery,()=>Translate("Show UI component gallery","Показывать галерею компонентов UI","UI-Komponentengalerie anzeigen"));
         }
@@ -136,6 +141,7 @@ namespace ValheimModCore
         {
             if(menu==null)return;
             ModCore.Achievements?.Tick();
+            ModCore.Achievements?.TickRestore();
             bool blocked=SettingsMenu.PauseVisible()||menu.IsOpen||
                 (Chat.instance!=null&&Chat.instance.HasFocus())||Player.m_localPlayer==null;
             if(!blocked)ModCore.Dispatch();

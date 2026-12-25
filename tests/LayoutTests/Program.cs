@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ValheimModCore.UI;
 static class Program
 {
@@ -32,6 +33,41 @@ static class Program
         Check(!ValheimModCore.AchievementPolicy.Override(true,true,true,false),"conflict");
         Check(ValheimModCore.AchievementPolicy.Override(true,true,false,false),"enabled");
         Check(ValheimModCore.AchievementPolicy.Override(false,false,true,true),"preserve vanilla true");
-        Console.WriteLine("Layout, progress and achievement policy tests passed.");
+        var profile=new TestProfile();
+        var raw=profile.m_playerStats[0];var any=profile.m_playerStats[1];var hard=profile.m_playerStats[3];
+        raw.m_stats["BossKills"]=3;any.m_stats["BossKills"]=1;
+        raw.m_stats["Wood"]=10;any.m_stats["Wood"]=12;
+        raw.m_stats["Cheats"]=4;raw.m_stats["CommandCount"]=8;
+        raw.m_enemyStats[0]["$enemy_seekerqueen"]=1;
+        raw.m_itemCraftStats["sword"]=2;
+        raw.m_foodEatenStats["invalid"]=float.NaN;
+        raw.m_knownCommands["devcommands"]=1;
+        hard.m_stats["BossKills"]=1;
+        Check(ValheimModCore.AchievementBackfill.Restore(profile)==3,"restore actual saved entries");
+        Check(any.m_stats["BossKills"]==3&&any.m_enemyStats[0]["$enemy_seekerqueen"]==1,"boss history");
+        Check(any.m_stats["Wood"]==12,"no reduction or sum");
+        Check(!any.m_stats.ContainsKey("Cheats")&&!any.m_stats.ContainsKey("CommandCount")&&any.m_knownCommands.Count==0,"cheat and command history untouched");
+        Check(hard.m_stats["BossKills"]==1&&raw.m_stats["BossKills"]==3,"difficulty and raw unaffected");
+        Check(!any.m_foodEatenStats.ContainsKey("invalid"),"invalid entry ignored");
+        Check(ValheimModCore.AchievementBackfill.Restore(profile)==0,"idempotent");
+        var bad=new TestProfile();bad.m_playerStats[0].m_stats["BossKills"]=1;bad.m_playerStats[1].m_enemyStats=null;
+        bool rejected=false;try{ValheimModCore.AchievementBackfill.Restore(bad);}catch(InvalidOperationException){rejected=true;}
+        Check(rejected&&bad.m_playerStats[1].m_stats.Count==0,"schema validation before mutation");
+        Console.WriteLine("Layout, progress and achievement restoration tests passed.");
     }
+}
+
+sealed class TestProfile
+{
+    public TestStats[] m_playerStats=new TestStats[10];
+    public TestProfile(){for(int i=0;i<m_playerStats.Length;i++)m_playerStats[i]=new TestStats();}
+}
+sealed class TestStats
+{
+    public Dictionary<string,float> m_stats=new Dictionary<string,float>();
+    public Dictionary<string,float>[] m_enemyStats={new Dictionary<string,float>(),new Dictionary<string,float>(),new Dictionary<string,float>(),new Dictionary<string,float>(),new Dictionary<string,float>()};
+    public Dictionary<string,float> m_itemPickupStats=new Dictionary<string,float>(),m_itemCraftStats=new Dictionary<string,float>(),
+        m_pickableStats=new Dictionary<string,float>(),m_foodEatenStats=new Dictionary<string,float>(),
+        m_piecesPlacedStats=new Dictionary<string,float>(),m_knownWorlds=new Dictionary<string,float>(),
+        m_knownWorldKeys=new Dictionary<string,float>(),m_knownCommands=new Dictionary<string,float>();
 }
