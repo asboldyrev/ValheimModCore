@@ -2,7 +2,7 @@
 
 A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-**Version 0.2.2 — optional achievement support.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
+**Version 0.2.2 — optional achievement support.** Core can also be used independently for optional achievement support and the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
 ![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
 
@@ -17,6 +17,7 @@ A shared **client-side framework for Valheim mods**. It provides one native, Val
 - One original dark, warm Valheim-inspired theme. No web runtime, external UI framework or mandatory third-party UI mod.
 - Registered actions can use configurable key combinations or remain unassigned. The manager warns about overlapping main keys among registered actions.
 - Modal settings window blocks pointer interaction with other Core windows while keeping them visible for previews.
+- Optional achievement support and recorded-progress recovery, both disabled by default. **May count actions performed with cheats.**
 
 ## Installation
 
@@ -44,7 +45,7 @@ The settings window's own scale changes on slider release so that the control do
 
 Open Escape → Mod settings → General → Achievements. Enable "Enable achievements with mods" to allow the game's normal achievement checks to count progress despite mods or cheat restrictions. **Off by default. Warning: this can also allow achievements earned using cheats.** It does not enable console commands, grant achievements directly, erase cheat flags or change server permissions. Achievements already unlocked are not revoked when disabling the option. The native achievement screen may still display cheat or modded warnings because the underlying flags are retained.
 
-Core checks for other achievement-enabling plugins, legacy patcher files and foreign Harmony patches on the known achievement gates. If detected, Core does not apply its own override and displays an inactive status. It never disables or reconfigures another mod. A known conflict must be removed and the game restarted before using Core's option. Unknown or differently implemented mods cannot be guaranteed to be detected. If the expected game API is absent, the feature fails closed. Runtime compatibility with the current game and with the external AchievementEnabler requires testing. Core remains client-only; server or network-owned actions may have separate restrictions.
+Core checks for other achievement-enabling plugins, legacy patcher files and foreign Harmony patches on the known achievement gates. If detected, Core does not apply its own override and displays an inactive status. It never disables or reconfigures another mod. A known conflict must be removed and the game restarted before using Core's option. Unknown or differently implemented mods cannot be guaranteed to be detected. If the expected game API is absent, the feature fails closed. The author reported generally successful in-game checks of this update. Compatibility with every external achievement mod and every game version has not been verified. Core remains client-only; server or network-owned actions may have separate restrictions.
 
 ### Restore recorded progress (optional)
 
@@ -54,7 +55,15 @@ A separate switch, off by default, restores recorded historical progress while C
 
 General → Developer → Show UI component gallery. The gallery is disabled by default; samples do not change game settings. It demonstrates button states, icon buttons, filters, switches, sliders, text inputs, live progress bars and content-fitted layout.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
+
+- Optional achievement eligibility with mods, disabled by default, with an explicit cheat warning.
+- Optional recovery of already recorded general achievement progress, disabled by default. Back up your character first.
+- Conflict detection for known achievement mods and foreign patches; Core does not change other mods' settings.
+- Existing public API, assembly identity, settings and dependencies remain compatible with 0.2.1.
+- Author gameplay checks were generally successful; not every achievement or third-party conflict combination has been individually verified.
+
+## Previous component update (0.2.1)
 
 - Expanded shared native UI component API, including balanced panel spacing, compact filters, selected icon buttons, switches, text inputs and live progress bars.
 - Optional in-game developer gallery with interactive samples.
@@ -84,7 +93,7 @@ var ui = ModCore.UI;
 
 Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme; each mod owns and disposes its own windows. Make API calls on the Unity main thread. Do not redistribute a second Core DLL inside dependent mods. The API is experimental and may change before 1.0.
 
-[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/experimental/0.2.2) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
+[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.2.2) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
 
 ## Known limitations
 
@@ -97,6 +106,6 @@ Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme
 
 MIT. UI components and original procedural art originated in the author's FarmChunkClient project. Fonts already loaded by the game are used at runtime. No game DLLs, external fonts or third-party UI assets are distributed. Development uses AI-assisted code generation.
 
-The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/experimental/0.2.2/docs/UI-COMPONENTS.md).
+The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/release/0.2.2/docs/UI-COMPONENTS.md).
 
 Core 0.2.1 fixes content-fitted labels under force-expanding layouts, improves native TMP input focus, and adds live read-only progress indicators. The developer gallery includes examples at 0%, 73% and 100%, with a slider to test live updates.
