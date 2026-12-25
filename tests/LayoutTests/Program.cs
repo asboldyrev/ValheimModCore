@@ -23,6 +23,15 @@ static class Program
         Check(UiLayout.ProgressPercent(0)==0&&UiLayout.ProgressPercent(1)==100,"progress endpoints");
         Check(UiLayout.ProgressPercent(.73f)==73,"progress live value");
         Check(UiLayout.ProgressPercent(.734f)==73&&UiLayout.ProgressPercent(.736f)==74,"progress rounding");
-        Console.WriteLine("Layout and progress tests passed.");
+        Check(ValheimModCore.AchievementPolicy.IsExternal("MidnightsFX.AchievementEnabler"),"known achievement plugin");
+        Check(ValheimModCore.AchievementPolicy.IsExternal("AchievementEnabler.Patcher.dll"),"legacy patcher");
+        Check(ValheimModCore.AchievementPolicy.IsExternal("vsp.AchievementEnabler"),"alternative plugin");
+        Check(!ValheimModCore.AchievementPolicy.IsExternal("asboldyrev.valheim.navigation"),"normal plugin unaffected");
+        Check(!ValheimModCore.AchievementPolicy.Override(false,true,false,false),"disabled");
+        Check(!ValheimModCore.AchievementPolicy.Override(true,false,false,false),"not installed");
+        Check(!ValheimModCore.AchievementPolicy.Override(true,true,true,false),"conflict");
+        Check(ValheimModCore.AchievementPolicy.Override(true,true,false,false),"enabled");
+        Check(ValheimModCore.AchievementPolicy.Override(false,false,true,true),"preserve vanilla true");
+        Console.WriteLine("Layout, progress and achievement policy tests passed.");
     }
 }

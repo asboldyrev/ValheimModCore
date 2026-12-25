@@ -2,7 +2,7 @@
 
 A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-**Version 0.2.1 — public shared component library update.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
+**Version 0.2.2 — optional achievement support.** Core is useful by itself for the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
 ![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
 
@@ -24,7 +24,7 @@ Install with r2modman, Thunderstore Mod Manager or a compatible manager. BepInEx
 
 For manual installation, extract the package's `plugins/ValheimModCore.dll` into `BepInEx/plugins/ValheimModCore/`. Remove older duplicate copies before starting the game.
 
-Install **on the client only**. Dedicated servers and other players do not need Core. It does not add gameplay mechanics, prefabs or save data.
+Install **on the client only**. Dedicated servers and other players do not need Core. It does not add gameplay mechanics or prefabs. The optional achievement setting is disabled by default.
 
 ## Settings
 
@@ -39,6 +39,12 @@ Open the in-game settings menu and select General. Registered compatible mods ha
 | Language | Auto | Game language / English / Russian / German |
 
 The settings window's own scale changes on slider release so that the control does not move while dragging it. Other panels using Core can preview their scale immediately. Config file: `BepInEx/config/asboldyrev.valheim.modcore.cfg`.
+
+## Optional achievement support
+
+Open Escape → Mod settings → General → Achievements. Enable "Enable achievements with mods" to allow the game's normal achievement checks to count progress despite mods or cheat restrictions. **Off by default. Warning: this can also allow achievements earned using cheats.** It does not enable console commands, grant achievements directly, erase cheat flags, repair historic progress, backfill statistics or change server permissions. Achievements already unlocked are not revoked when disabling the option. The native achievement screen may still display cheat or modded warnings because the underlying flags are retained.
+
+Core checks for other achievement-enabling plugins, legacy patcher files and foreign Harmony patches on the known achievement gates. If detected, Core does not apply its own override and displays an inactive status. It never disables or reconfigures another mod. A known conflict must be removed and the game restarted before using Core's option. Unknown or differently implemented mods cannot be guaranteed to be detected. If the expected game API is absent, the feature fails closed. Runtime compatibility with the current game and with the external AchievementEnabler requires testing. Core remains client-only; server or network-owned actions may have separate restrictions.
 
 ## Developer mode
 
@@ -74,7 +80,7 @@ var ui = ModCore.UI;
 
 Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme; each mod owns and disposes its own windows. Make API calls on the Unity main thread. Do not redistribute a second Core DLL inside dependent mods. The API is experimental and may change before 1.0.
 
-[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.2.1) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
+[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/experimental/0.2.2) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
 
 ## Known limitations
 
@@ -87,6 +93,6 @@ Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme
 
 MIT. UI components and original procedural art originated in the author's FarmChunkClient project. Fonts already loaded by the game are used at runtime. No game DLLs, external fonts or third-party UI assets are distributed. Development uses AI-assisted code generation.
 
-The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/release/0.2.1/docs/UI-COMPONENTS.md).
+The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/experimental/0.2.2/docs/UI-COMPONENTS.md).
 
 Core 0.2.1 fixes content-fitted labels under force-expanding layouts, improves native TMP input focus, and adds live read-only progress indicators. The developer gallery includes examples at 0%, 73% and 100%, with a slider to test live updates.

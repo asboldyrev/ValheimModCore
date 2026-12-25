@@ -11,7 +11,7 @@ namespace ValheimModCore
 {
     public static class ModCore
     {
-        public const string Guid="asboldyrev.valheim.modcore", Version="0.2.1";
+        public const string Guid="asboldyrev.valheim.modcore", Version="0.2.2";
         public enum DensityMode { Regular, Compact }
         public enum LabelLanguage { Auto, English, Russian, German }
         internal static readonly List<ModRegistration> Mods=new List<ModRegistration>();
@@ -20,6 +20,7 @@ namespace ValheimModCore
         internal static ConfigEntry<LabelLanguage> Language;
         internal static ConfigEntry<int> Scale,Opacity,MenuScale;
         internal static ConfigEntry<bool> DeveloperGallery;
+        internal static AchievementSupport Achievements;
         private static IUiTheme theme;
         private static Ui ui;
         private static string gameLanguage="English";
@@ -96,6 +97,13 @@ namespace ValheimModCore
                 v=>v==LabelLanguage.Auto?Translate("Game language","Язык игры","Spielsprache"):v==LabelLanguage.English?"English":v==LabelLanguage.Russian?"Русский":"Deutsch");
             general.AddAction(()=>Translate("Reset interface settings","Сбросить настройки интерфейса","Oberfläche zurücksetzen"),()=>{
                 Scale.Value=80;MenuScale.Value=80;Opacity.Value=94;Density.Value=DensityMode.Regular;Language.Value=LabelLanguage.Auto;});
+            var allow=config.Bind("Achievements","EnableAchievements",false,"Allow achievement progress even with mods or cheats. This can make cheated actions count; unlocked achievements cannot be undone by disabling this setting.");
+            Achievements=new AchievementSupport(allow,log);
+            var achievements=core.AddSection(()=>Translate("Achievements","Достижения","Erfolge"));
+            achievements.AddGuardedToggle(allow,()=>Translate("Enable achievements with mods","Разрешить достижения с модами","Erfolge mit Mods erlauben"),
+                ()=>Achievements.CanChange,()=>Translate("Warning: this bypasses achievement restrictions, including cheat checks. Cheated actions may count. Disabling does not revoke achievements already unlocked.",
+                "Внимание: настройка обходит ограничения достижений, включая проверку читов. Получать достижения можно и с использованием читов. Отключение не отменяет уже полученные достижения.",
+                "Warnung: Achievement-Sperren einschließlich Cheat-Prüfungen werden umgangen. Cheats können zählen. Bereits freigeschaltete Erfolge bleiben erhalten."),()=>Achievements.Status());
             core.AddSection(()=>Translate("Developer","Разработчик","Entwickler"))
                 .AddToggle(DeveloperGallery,()=>Translate("Show UI component gallery","Показывать галерею компонентов UI","UI-Komponentengalerie anzeigen"));
         }
@@ -110,7 +118,7 @@ namespace ValheimModCore
                 catch(Exception e){Log.LogWarning("Hotkey "+h.Id+": "+e.Message);}
             }
         }
-        internal static void Stop(){SettingsOpen=false;Mods.Clear();ui=null;theme?.Dispose();theme=null;nextLanguage=0;}
+        internal static void Stop(){Achievements?.Dispose();Achievements=null;SettingsOpen=false;Mods.Clear();ui=null;theme?.Dispose();theme=null;nextLanguage=0;}
     }
 
     [BepInPlugin(ModCore.Guid,"ValheimModCore",ModCore.Version)]
@@ -127,6 +135,7 @@ namespace ValheimModCore
         private void Update()
         {
             if(menu==null)return;
+            ModCore.Achievements?.Tick();
             bool blocked=SettingsMenu.PauseVisible()||menu.IsOpen||
                 (Chat.instance!=null&&Chat.instance.HasFocus())||Player.m_localPlayer==null;
             if(!blocked)ModCore.Dispatch();

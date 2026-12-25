@@ -181,6 +181,7 @@ namespace ValheimModCore
         {
             var row=U.Panel(content,"Setting",Surface.Row);U.Vertical(row,6,3);
             U.Text(row,s.Label(),TextRole.Body,Tone.Ink,strong:true);
+            if(s.Warning!=null)U.Text(row,s.Warning(),TextRole.Caption,Tone.Warning);
             if(s.Kind==SettingKind.Action)
             {
                 U.Button(row,L("Run","Выполнить","Ausführen"),()=>Safe(s.Action));return;
@@ -197,7 +198,9 @@ namespace ValheimModCore
                     else {var a=s.Options();s.SetIndex((s.Index()+1)%a.Length);}
                 }));
                 var text=b.GetComponentInChildren<TextMeshProUGUI>();
-                refreshers.Add(()=>Ui.Set(text,Value()));return;
+                var status=s.Status==null?null:U.Text(row,s.Status(),TextRole.Caption,Tone.Muted);
+                Action refresh=()=>{Ui.Set(text,Value());if(s.Enabled!=null)b.interactable=s.Enabled();if(status!=null)Ui.Set(status,s.Status());};
+                refresh();refreshers.Add(refresh);return;
             }
             if(s.Kind==SettingKind.Range)
             {

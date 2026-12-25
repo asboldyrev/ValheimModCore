@@ -11,7 +11,8 @@ namespace ValheimModCore
     {
         internal SettingKind Kind;
         internal Func<string> Label, Read;
-        internal Func<bool> Bool;
+        internal Func<bool> Bool,Enabled;
+        internal Func<string> Warning,Status;
         internal Action<bool> SetBool;
         internal Func<int> Index;
         internal Func<string[]> Options;
@@ -59,6 +60,11 @@ namespace ValheimModCore
         {
             if(entry==null)throw new ArgumentNullException(nameof(entry));
             Add(new Setting{Kind=SettingKind.Toggle,Label=label,Bool=()=>entry.Value,SetBool=v=>entry.Value=v});
+        }
+        internal void AddGuardedToggle(ConfigEntry<bool> entry,Func<string> label,Func<bool> enabled,Func<string> warning,Func<string> status)
+        {
+            Add(new Setting{Kind=SettingKind.Toggle,Label=label,Bool=()=>entry.Value,Enabled=enabled,Warning=warning,Status=status,
+                SetBool=v=>{if(enabled())entry.Value=v;}});
         }
         public void AddChoice<T>(ConfigEntry<T> entry,Func<string> label,T[] values,Func<T,string> display)
         {
