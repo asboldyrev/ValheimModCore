@@ -17,6 +17,13 @@ namespace ValheimModCore
         private static readonly MethodInfo VisibleMethod=AccessTools.Method(typeof(Menu),"IsVisible",Type.EmptyTypes);
         private static readonly FieldInfo InstanceField=AccessTools.Field(typeof(Menu),"m_instance");
         private static readonly FieldInfo DialogField=AccessTools.Field(typeof(Menu),"m_menuDialog");
+        // These are the members in the current native reference assembly.
+        // Resolve them reflectively because the runtime fields may be private.
+        private static readonly FieldInfo LoadingScreenField=AccessTools.Field(typeof(Hud),"m_loadingScreen");
+        private static readonly FieldInfo PlayerLoadingField=AccessTools.Field(typeof(Player),"m_isLoading");
+        private static readonly MethodInfo ShutdownMethod=AccessTools.Method(typeof(Game),"IsShuttingDown",Type.EmptyTypes);
+        private static readonly MethodInfo RespawnMethod=AccessTools.Method(typeof(Game),"WaitingForRespawn",Type.EmptyTypes);
+        private static readonly MethodInfo ConnectingMethod=AccessTools.Method(typeof(ZNet),"InConnectingScreen",Type.EmptyTypes);
         private UiCanvas entry,canvas;
         private TextMeshProUGUI entryText;
         private Ui menuUi;
@@ -63,15 +70,42 @@ namespace ValheimModCore
             return true;
         }
 
+        private static bool NativeFlag(MethodInfo method,object owner)
+            => method!=null && owner!=null && method.ReturnType==typeof(bool) &&
+                method.Invoke(method.IsStatic?null:owner,null) is bool result && result;
+
+        private static bool LoadingScreenVisible(Hud hud)
+        {
+            var value=LoadingScreenField?.GetValue(hud);
+            var screen=value as GameObject ?? (value as Component)?.gameObject;
+            if(screen==null||!screen.activeInHierarchy)return false;
+            if(value is Behaviour behaviour && !behaviour.isActiveAndEnabled)return false;
+            // HUD loading visuals can stay active while fading out. A
+            // zero-alpha CanvasGroup is not an on-screen loading overlay.
+            var group=value as CanvasGroup ?? screen.GetComponent<CanvasGroup>();
+            if(group!=null && group.isActiveAndEnabled)
+                return SettingsVisibilityPolicy.ScreenVisible(true,group.alpha);
+            var graphic=value as Graphic ?? screen.GetComponent<Graphic>();
+            if(graphic!=null)
+                return SettingsVisibilityPolicy.ScreenVisible(graphic.isActiveAndEnabled,
+                    graphic.color.a*graphic.canvasRenderer.GetAlpha());
+            return true;
+        }
+
         private static bool CanShowSettings()
         {
             try
             {
                 var player=Player.m_localPlayer;
-                bool world=Game.instance!=null, hasHud=Hud.instance!=null;
-                if(!world||!hasHud||player==null)return false;
-                return SettingsVisibilityPolicy.CanShow(world,player!=null,hasHud,Hud.IsLoading(),
-                    player.IsDead(),player.IsTeleporting(),PauseVisible(),PauseDialogVisible());
+                var game=Game.instance;
+                var hud=Hud.instance;
+                if(game==null||hud==null||player==null)return false;
+                bool loading=LoadingScreenVisible(hud) ||
+                    PlayerLoadingField?.GetValue(player) is bool playerLoading && playerLoading;
+                return SettingsVisibilityPolicy.CanShow(true,true,true,loading,
+                    NativeFlag(ShutdownMethod,game),NativeFlag(RespawnMethod,game),
+                    NativeFlag(ConnectingMethod,ZNet.instance),player.IsDead(),player.IsTeleporting(),
+                    PauseVisible(),PauseDialogVisible());
             }
             catch { return false; }
         }

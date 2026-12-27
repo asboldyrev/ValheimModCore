@@ -1,15 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
 using ValheimModCore.UI;
 static class Program
 {
     static void Check(bool value,string label){if(!value)throw new Exception(label);}
-    static void Main(string[] args)
+    static void Main()
     {
-        if(args.Length==1) { Probe(args[0]); return; }
         Check(UiLayout.StackHeight(0,30)==24,"empty");
         Check(UiLayout.StackHeight(1,30)==54,"one button equal padding");
         Check(UiLayout.StackHeight(3,34)==138,"three rows");
@@ -59,49 +55,24 @@ static class Program
         Check(rejected&&bad.m_playerStats[1].m_stats.Count==0,"schema validation before mutation");
         // Exhaust the visibility matrix: only a ready world, live player,
         // ready HUD, no loading or teleport, and real pause dialog can show.
-        for(int bits=0;bits<256;bits++)
+        for(int bits=0;bits<2048;bits++)
         {
             bool world=(bits&1)!=0, player=(bits&2)!=0, hud=(bits&4)!=0, loading=(bits&8)!=0;
-            bool dead=(bits&16)!=0, teleport=(bits&32)!=0, pause=(bits&64)!=0, dialog=(bits&128)!=0;
-            bool allowed=ValheimModCore.SettingsVisibilityPolicy.CanShow(world,player,hud,loading,dead,teleport,pause,dialog);
-            Check(allowed==(bits==199),"Settings overlay visibility state "+bits);
+            bool shuttingDown=(bits&16)!=0, respawning=(bits&32)!=0, connecting=(bits&64)!=0;
+            bool dead=(bits&128)!=0, teleport=(bits&256)!=0, pause=(bits&512)!=0, dialog=(bits&1024)!=0;
+            bool allowed=ValheimModCore.SettingsVisibilityPolicy.CanShow(world,player,hud,loading,
+                shuttingDown,respawning,connecting,dead,teleport,pause,dialog);
+            Check(allowed==(bits==1543),"Settings overlay visibility state "+bits);
         }
-        Check(ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,true,true),"Ordinary in-world pause");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,true,false,false,true,true),"Loading wins over stale pause visibility");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,true,false),"Menu flag without actual dialog");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,true,true,true),"Teleport transition");
+        Check(ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,true),"Ordinary in-world pause");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,true,false,false,false,false,false,true,true),"Loading wins over stale pause visibility");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,false),"Menu flag without actual dialog");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,true,false,false,false,false,true,true),"Logout has priority over stale pause");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,true,true,true),"Teleport transition");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.ScreenVisible(true,0),"Transparent loading canvas is not visible");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.ScreenVisible(false,1),"Inactive loading canvas is not visible");
+        Check(ValheimModCore.SettingsVisibilityPolicy.ScreenVisible(true,.3f),"Loading fade still blocks settings");
         Console.WriteLine("Layout, progress, achievement restoration and settings visibility tests passed.");
-    }
-    static void Probe(string root)
-    {
-        var names=new HashSet<string>{"Hud","Game","Menu","Player","ZNet","FejdStartup"};
-        foreach(var path in Directory.EnumerateFiles(root,"*.dll",SearchOption.AllDirectories))
-        {
-            using var stream=File.OpenRead(path);
-            using var pe=new PEReader(stream);
-            if(!pe.HasMetadata)continue;
-            var metadata=pe.GetMetadataReader();
-            foreach(var handle in metadata.TypeDefinitions)
-            {
-                var t=metadata.GetTypeDefinition(handle);
-                string name=metadata.GetString(t.Name);
-                if(!names.Contains(name))continue;
-                Console.WriteLine("=== "+path+" : "+name+" ===");
-                foreach(var field in t.GetFields())
-                {
-                    var f=metadata.GetFieldDefinition(field);
-                    string n=metadata.GetString(f.Name);
-                    if(name=="Hud"||name=="Menu"||System.Text.RegularExpressions.Regex.IsMatch(n,"load|shut|spawn|logout|teleport|connect|instance|ready",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                        Console.WriteLine("FIELD "+n+" "+f.Attributes);
-                }
-                foreach(var method in t.GetMethods())
-                {
-                    var m=metadata.GetMethodDefinition(method);string n=metadata.GetString(m.Name);
-                    if(System.Text.RegularExpressions.Regex.IsMatch(n,"load|shut|spawn|logout|teleport|connect|visible|instance|ready|menu",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                        Console.WriteLine("METHOD "+n+" "+m.Attributes+" params="+m.GetParameters().Count);
-                }
-            }
-        }
     }
 }
 

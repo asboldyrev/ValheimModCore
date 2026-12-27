@@ -15,7 +15,6 @@ jobs:
           dotnet-version: '8.0.x'
       - run: dotnet run --project tests/LayoutTests/LayoutTests.csproj -c Release
       - run: dotnet restore src/ValheimModCore.csproj --configfile src/NuGet.Config
-      - run: dotnet run --project tests/LayoutTests/LayoutTests.csproj -c Release -- "$HOME/.nuget/packages/pfhoenix.valheim.modprojectreferences"
       - run: dotnet build src/ValheimModCore.csproj -c Release --no-restore
       - run: python3 package_mod.py
       - uses: actions/upload-artifact@v4

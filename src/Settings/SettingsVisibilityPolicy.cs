@@ -4,8 +4,12 @@ namespace ValheimModCore
     // startup, logout, teleport/respawn, and native loading overlays.
     internal static class SettingsVisibilityPolicy
     {
+        internal static bool ScreenVisible(bool active,float alpha)
+            => active && (float.IsNaN(alpha)||alpha>.001f);
+
         internal static bool CanShow(bool world,bool player,bool hud,bool loading,
-            bool dead,bool teleporting,bool pause,bool dialog)
-            => world && player && hud && !loading && !dead && !teleporting && pause && dialog;
+            bool shuttingDown,bool respawning,bool connecting,bool dead,bool teleporting,bool pause,bool dialog)
+            => world && player && hud && !loading && !shuttingDown && !respawning && !connecting &&
+                !dead && !teleporting && pause && dialog;
     }
 }
