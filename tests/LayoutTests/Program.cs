@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using ValheimModCore.UI;
 static class Program
 {
     static void Check(bool value,string label){if(!value)throw new Exception(label);}
-    static void Main()
+    static void Main(string[] args)
     {
+        if(args.Length==1) { Probe(args[0]); return; }
         Check(UiLayout.StackHeight(0,30)==24,"empty");
         Check(UiLayout.StackHeight(1,30)==54,"one button equal padding");
         Check(UiLayout.StackHeight(3,34)==138,"three rows");
@@ -67,6 +71,37 @@ static class Program
         Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,true,false),"Menu flag without actual dialog");
         Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,true,true,true),"Teleport transition");
         Console.WriteLine("Layout, progress, achievement restoration and settings visibility tests passed.");
+    }
+    static void Probe(string root)
+    {
+        var names=new HashSet<string>{"Hud","Game","Menu","Player","ZNet","FejdStartup"};
+        foreach(var path in Directory.EnumerateFiles(root,"*.dll",SearchOption.AllDirectories))
+        {
+            using var stream=File.OpenRead(path);
+            using var pe=new PEReader(stream);
+            if(!pe.HasMetadata)continue;
+            var metadata=pe.GetMetadataReader();
+            foreach(var handle in metadata.TypeDefinitions)
+            {
+                var t=metadata.GetTypeDefinition(handle);
+                string name=metadata.GetString(t.Name);
+                if(!names.Contains(name))continue;
+                Console.WriteLine("=== "+path+" : "+name+" ===");
+                foreach(var field in t.GetFields())
+                {
+                    var f=metadata.GetFieldDefinition(field);
+                    string n=metadata.GetString(f.Name);
+                    if(name=="Hud"||name=="Menu"||System.Text.RegularExpressions.Regex.IsMatch(n,"load|shut|spawn|logout|teleport|connect|instance|ready",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        Console.WriteLine("FIELD "+n+" "+f.Attributes);
+                }
+                foreach(var method in t.GetMethods())
+                {
+                    var m=metadata.GetMethodDefinition(method);string n=metadata.GetString(m.Name);
+                    if(System.Text.RegularExpressions.Regex.IsMatch(n,"load|shut|spawn|logout|teleport|connect|visible|instance|ready|menu",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        Console.WriteLine("METHOD "+n+" "+m.Attributes+" params="+m.GetParameters().Count);
+                }
+            }
+        }
     }
 }
 
