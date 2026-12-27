@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — Experimental loading-screen fix
+
+- Gate the persistent settings entry and modal on a loaded world, live local player, ready HUD, native loading state, and actual pause dialog. Close and release modal input on loading, teleport/respawn and Unity scene changes; never restore stale menu focus.
+- Evaluate the overlay after native game updates and recheck availability when clicked, avoiding the stale pause flag during game transitions.
+- Add settings visibility regression tests. No changes to public API, assembly identity, achievement support, configuration or consumer dependencies. Runtime visual checks still required.
+
 ## 0.2.2 — Public achievement support update
 
 - Optional client achievement eligibility override in General → Achievements, off by default, with persistent three-language cheat warning and live status.

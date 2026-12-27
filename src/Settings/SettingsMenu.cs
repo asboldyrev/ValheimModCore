@@ -48,6 +48,34 @@ namespace ValheimModCore
             catch{}
             return false;
         }
+        // IsVisible alone describes the menu, not the current game/loading
+        // lifecycle. Our independently sorted canvas persists across scenes.
+        private static bool PauseDialogVisible()
+        {
+            if(InstanceField==null||DialogField==null)return true; // older API: native IsVisible is the fallback
+            var instance=InstanceField.GetValue(null);
+            if(instance==null||instance is UnityEngine.Object obj&&obj==null)return false;
+            var dialog=DialogField.GetValue(instance);
+            if(dialog==null)return false;
+            if(dialog is GameObject go)return go!=null&&go.activeInHierarchy;
+            if(dialog is Component co)return co!=null&&co.gameObject.activeInHierarchy;
+            // Do not assume the shape of an unrecognized menu field.
+            return true;
+        }
+
+        private static bool CanShowSettings()
+        {
+            try
+            {
+                var player=Player.m_localPlayer;
+                bool world=Game.instance!=null, hasHud=Hud.instance!=null;
+                if(!world||!hasHud||player==null)return false;
+                return SettingsVisibilityPolicy.CanShow(world,player!=null,hasHud,Hud.IsLoading(),
+                    player.IsDead(),player.IsTeleporting(),PauseVisible(),PauseDialogVisible());
+            }
+            catch { return false; }
+        }
+
         private Ui U=>menuUi??(menuUi=new Ui(ModCore.UI.Theme,true));
         private void MakeEntry()
         {
@@ -60,13 +88,15 @@ namespace ValheimModCore
         }
         private void Open()
         {
-            if(open)return;
+            // The game can start loading between the last Tick and a click.
+            if(open||!CanShowSettings())return;
             previousSelection=EventSystem.current!=null?EventSystem.current.currentSelectedGameObject:null;
             if(EventSystem.current!=null)EventSystem.current.SetSelectedGameObject(null);
             open=true;dirty=true;appliedMenuScale=ModCore.MenuScale.Value/100f;
             ModCore.SettingsOpen=true;
         }
-        private void Close()
+        private void Close()=>Close(CanShowSettings());
+        private void Close(bool restoreSelection)
         {
             bool wasOpen=open;
             open=false;capture=null;ModCore.SettingsOpen=false;
@@ -76,11 +106,25 @@ namespace ValheimModCore
                 var selectedObject=EventSystem.current.currentSelectedGameObject;
                 if(selectedObject!=null && canvas!=null && selectedObject.transform.IsChildOf(canvas.Root))
                     EventSystem.current.SetSelectedGameObject(null);
-                if(previousSelection!=null && previousSelection.activeInHierarchy)
+                if(restoreSelection && previousSelection!=null && previousSelection.activeInHierarchy)
                     EventSystem.current.SetSelectedGameObject(previousSelection);
             }
             previousSelection=null;
         }
+        internal void Hide()
+        {
+            // Loading/scene transitions must release modal input and never
+            // restore focus to a menu belonging to a disappearing world.
+            Close(false);
+            if(entry!=null && EventSystem.current!=null)
+            {
+                var selectedObject=EventSystem.current.currentSelectedGameObject;
+                if(selectedObject!=null && selectedObject.transform.IsChildOf(entry.Root))
+                    EventSystem.current.SetSelectedGameObject(null);
+            }
+            entry?.Visible(false);
+        }
+
         private void KeepFocus()
         {
             if(!open||canvas==null||EventSystem.current==null)return;
@@ -90,10 +134,9 @@ namespace ValheimModCore
         }
         internal void Tick()
         {
-            bool paused=PauseVisible();
-            if(!paused)
+            if(!CanShowSettings())
             {
-                Close();entry?.Visible(false);return;
+                Hide();return;
             }
             if(entry==null)MakeEntry();
             entry.Scale(1);
@@ -246,6 +289,6 @@ namespace ValheimModCore
                 var target=capture;capture=null;Safe(()=>target.Value=new KeyboardShortcut(k,mods));return;
             }
         }
-        public void Dispose(){Close();entry?.Dispose();canvas?.Dispose();entry=canvas=null;refreshers.Clear();}
+        public void Dispose(){Hide();entry?.Dispose();canvas?.Dispose();entry=canvas=null;refreshers.Clear();}
     }
 }

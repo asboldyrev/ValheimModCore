@@ -54,3 +54,8 @@ See UI-COMPONENTS.md for fitted-label layout slots, the text input overload and 
 ## Public release 0.2.1
 
 The author confirmed the gallery and existing client interfaces in game. Release packaging changes documentation and manifest website only; runtime source is unchanged from the tested experimental commit. To update Thunderstore, upload the inner asboldyrev-ValheimModCore-0.2.1.zip under the existing asboldyrev team. Retain the package name and increment the version for every subsequent public upload.
+
+
+## 0.2.3 — loading-screen regression
+
+Test normal Escape → Mod settings and Close/return to game. With pause menu and settings window open, test joining a world, leaving to main menu, reconnecting to a server, teleporting, and respawning after death. During loading (including a stale native Menu.IsVisible flag), neither the entry nor the modal or its raycast blocker should render or capture input. On a subsequent normal in-world pause they must reappear with settings unchanged. Test fast join/leave and the scene-transition frame itself. Verify existing Core consumers and achievement settings still work; the assembly identity stays 0.1.2.0. CI validates the pure visibility matrix, not Unity timing.

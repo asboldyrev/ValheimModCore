@@ -5,13 +5,14 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using ValheimModCore.UI;
 
 namespace ValheimModCore
 {
     public static class ModCore
     {
-        public const string Guid="asboldyrev.valheim.modcore", Version="0.2.2";
+        public const string Guid="asboldyrev.valheim.modcore", Version="0.2.3";
         public enum DensityMode { Regular, Compact }
         public enum LabelLanguage { Auto, English, Russian, German }
         internal static readonly List<ModRegistration> Mods=new List<ModRegistration>();
@@ -135,6 +136,7 @@ namespace ValheimModCore
         {
             if(Application.isBatchMode){enabled=false;return;}
             ModCore.Start(Config,Logger);menu=new SettingsMenu();
+            SceneManager.activeSceneChanged+=OnSceneChanged;
             Logger.LogInfo("ValheimModCore "+ModCore.Version+" ready");
         }
         private void Update()
@@ -145,10 +147,21 @@ namespace ValheimModCore
             bool blocked=SettingsMenu.PauseVisible()||menu.IsOpen||
                 (Chat.instance!=null&&Chat.instance.HasFocus())||Player.m_localPlayer==null;
             if(!blocked)ModCore.Dispatch();
-            if(failed)return;
+        }
+        // Native Menu/Hud have updated their loading/dialog state before
+        // we decide whether the independent overlay should be rendered.
+        private void LateUpdate()
+        {
+            if(menu==null||failed)return;
             try{menu.Tick();ModCore.SettingsOpen=menu.IsOpen;}
             catch(Exception e){failed=true;ModCore.SettingsOpen=false;menu.Dispose();Logger.LogError("Settings menu disabled: "+e);}
         }
-        private void OnDestroy(){menu?.Dispose();if(ModCore.Ready)ModCore.Stop();}
+        private void OnSceneChanged(Scene previous,Scene next){menu?.Hide();}
+        private void OnDisable(){menu?.Hide();}
+        private void OnDestroy()
+        {
+            SceneManager.activeSceneChanged-=OnSceneChanged;
+            menu?.Dispose();if(ModCore.Ready)ModCore.Stop();
+        }
     }
 }

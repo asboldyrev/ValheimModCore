@@ -53,7 +53,20 @@ static class Program
         var bad=new TestProfile();bad.m_playerStats[0].m_stats["BossKills"]=1;bad.m_playerStats[1].m_enemyStats=null;
         bool rejected=false;try{ValheimModCore.AchievementBackfill.Restore(bad);}catch(InvalidOperationException){rejected=true;}
         Check(rejected&&bad.m_playerStats[1].m_stats.Count==0,"schema validation before mutation");
-        Console.WriteLine("Layout, progress and achievement restoration tests passed.");
+        // Exhaust the visibility matrix: only a ready world, live player,
+        // ready HUD, no loading or teleport, and real pause dialog can show.
+        for(int bits=0;bits<256;bits++)
+        {
+            bool world=(bits&1)!=0, player=(bits&2)!=0, hud=(bits&4)!=0, loading=(bits&8)!=0;
+            bool dead=(bits&16)!=0, teleport=(bits&32)!=0, pause=(bits&64)!=0, dialog=(bits&128)!=0;
+            bool allowed=ValheimModCore.SettingsVisibilityPolicy.CanShow(world,player,hud,loading,dead,teleport,pause,dialog);
+            Check(allowed==(bits==199),"Settings overlay visibility state "+bits);
+        }
+        Check(ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,true,true),"Ordinary in-world pause");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,true,false,false,true,true),"Loading wins over stale pause visibility");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,true,false),"Menu flag without actual dialog");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,true,true,true),"Teleport transition");
+        Console.WriteLine("Layout, progress, achievement restoration and settings visibility tests passed.");
     }
 }
 
