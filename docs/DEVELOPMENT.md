@@ -64,3 +64,9 @@ Test normal Escape → Mod settings and Close/return to game. With pause menu an
 ## Release package 0.2.3
 
 The release branch packages the runtime source from experimental/0.2.3 unchanged. Manifest and public documentation are updated for this release. The package script validates the manifest version, dependency, ZIP contents, compiled DLL bytes, readable documentation and 256×256 PNG icon. Upload the inner `asboldyrev-ValheimModCore-0.2.3.zip` under the existing asboldyrev team on Thunderstore; do not upload the outer GitHub Actions artifact ZIP. No consumer updates are required.
+
+## Release package 0.2.4
+
+The author verified the native game settings visibility fix in game. The release branch packages the runtime source from experimental/0.2.4 unchanged. The settings entry is visible only in the in-world pause menu, not over the game's own settings dialog; the existing loading and scene-transition guards are retained. The visibility matrix covers 4,096 states. The CLR AssemblyVersion remains 0.1.2.0, and public API, configuration and dependencies remain unchanged.
+
+Upload the inner `asboldyrev-ValheimModCore-0.2.4.zip` under the existing asboldyrev team on Thunderstore; do not upload the outer GitHub Actions artifact ZIP. No consumer updates are required.

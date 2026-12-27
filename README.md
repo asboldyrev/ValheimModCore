@@ -2,7 +2,7 @@
 
 A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-**Version 0.2.4 — native game settings visibility fix (test build).** Core can also be used independently for optional achievement support and the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
+**Version 0.2.4 — native game settings visibility fix.** Core can also be used independently for optional achievement support and the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
 ![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
 
@@ -58,7 +58,8 @@ General → Developer → Show UI component gallery. The gallery is disabled by 
 ## What's new in 0.2.4
 
 - Hide the separate Mod settings entry and modal while the native game settings dialog is active; restore the entry only when returning to the in-world pause menu.
-- Retain the loading-screen fix and API/assembly compatibility.
+- Retain the loading-screen fix and API/assembly compatibility. Existing compatible Core-based mods do not need rebuilding.
+- The author confirmed the native settings visibility fix in game. Automated regression tests cover 4,096 visibility states; compatibility with all game versions and third-party UI mods is not guaranteed.
 
 ## What's new in 0.2.3
 
@@ -105,7 +106,7 @@ var ui = ModCore.UI;
 
 Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme; each mod owns and disposes its own windows. Make API calls on the Unity main thread. Do not redistribute a second Core DLL inside dependent mods. The API is experimental and may change before 1.0.
 
-[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.2.3) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
+[Source code and developer notes](https://github.com/asboldyrev/ValheimModCore/tree/release/0.2.4) · [Report an issue](https://github.com/asboldyrev/ValheimModCore/issues)
 
 ## Known limitations
 
@@ -118,6 +119,6 @@ Namespaces: `ValheimModCore` and `ValheimModCore.UI`. Core owns its shared theme
 
 MIT. UI components and original procedural art originated in the author's FarmChunkClient project. Fonts already loaded by the game are used at runtime. No game DLLs, external fonts or third-party UI assets are distributed. Development uses AI-assisted code generation.
 
-The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/release/0.2.3/docs/UI-COMPONENTS.md).
+The 0.1.2 public methods and theme contract remain available. See [component API](https://github.com/asboldyrev/ValheimModCore/blob/release/0.2.4/docs/UI-COMPONENTS.md).
 
 Core 0.2.1 fixes content-fitted labels under force-expanding layouts, improves native TMP input focus, and adds live read-only progress indicators. The developer gallery includes examples at 0%, 73% and 100%, with a slider to test live updates.
