@@ -54,21 +54,24 @@ static class Program
         bool rejected=false;try{ValheimModCore.AchievementBackfill.Restore(bad);}catch(InvalidOperationException){rejected=true;}
         Check(rejected&&bad.m_playerStats[1].m_stats.Count==0,"schema validation before mutation");
         // Exhaust the visibility matrix: only a ready world, live player,
-        // ready HUD, no loading or teleport, and real pause dialog can show.
-        for(int bits=0;bits<2048;bits++)
+        // ready HUD, no loading or teleport, real pause dialog and no native settings can show.
+        for(int bits=0;bits<4096;bits++)
         {
             bool world=(bits&1)!=0, player=(bits&2)!=0, hud=(bits&4)!=0, loading=(bits&8)!=0;
             bool shuttingDown=(bits&16)!=0, respawning=(bits&32)!=0, connecting=(bits&64)!=0;
-            bool dead=(bits&128)!=0, teleport=(bits&256)!=0, pause=(bits&512)!=0, dialog=(bits&1024)!=0;
+            bool dead=(bits&128)!=0, teleport=(bits&256)!=0, pause=(bits&512)!=0, dialog=(bits&1024)!=0, nativeSettings=(bits&2048)!=0;
             bool allowed=ValheimModCore.SettingsVisibilityPolicy.CanShow(world,player,hud,loading,
-                shuttingDown,respawning,connecting,dead,teleport,pause,dialog);
+                shuttingDown,respawning,connecting,dead,teleport,pause,dialog,nativeSettings);
             Check(allowed==(bits==1543),"Settings overlay visibility state "+bits);
         }
-        Check(ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,true),"Ordinary in-world pause");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,true,false,false,false,false,false,true,true),"Loading wins over stale pause visibility");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,false),"Menu flag without actual dialog");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,true,false,false,false,false,true,true),"Logout has priority over stale pause");
-        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,true,true,true),"Teleport transition");
+        Check(ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,true,false),"Ordinary in-world pause");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,true,false,false,false,false,false,true,true,false),"Loading wins over stale pause visibility");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,false,false),"Menu flag without actual dialog");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,true,false,false,false,false,true,true,false),"Logout has priority over stale pause");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,true,true,true,false),"Teleport transition");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,true,true),"Native settings cover the pause menu");
+        Check(ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,true,true,false),"Return from native settings to pause");
+        Check(!ValheimModCore.SettingsVisibilityPolicy.CanShow(true,true,true,false,false,false,false,false,false,false,false,false),"Closing pause does not restore entry");
         Check(!ValheimModCore.SettingsVisibilityPolicy.ScreenVisible(true,0),"Transparent loading canvas is not visible");
         Check(!ValheimModCore.SettingsVisibilityPolicy.ScreenVisible(false,1),"Inactive loading canvas is not visible");
         Check(ValheimModCore.SettingsVisibilityPolicy.ScreenVisible(true,.3f),"Loading fade still blocks settings");

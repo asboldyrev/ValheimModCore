@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — Native game settings fix (test build)
+
+- Hide the Mod settings entry and modal when the native game settings dialog is active, even if the underlying pause dialog remains active. Restore the entry only on return to the in-world pause dialog.
+- Extend the visibility regression tests; preserve previous loading-screen guards, public API, assembly identity, config and dependencies.
+
 ## 0.2.3 — Loading-screen fix
 
 - Gate the persistent settings entry and modal on a loaded world, live local player, ready HUD, native loading screen/player/connection, shutdown and respawn state, and actual pause dialog. Close and release modal input on loading, teleport/respawn and Unity scene changes; never restore stale menu focus.

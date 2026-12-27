@@ -17,6 +17,10 @@ namespace ValheimModCore
         private static readonly MethodInfo VisibleMethod=AccessTools.Method(typeof(Menu),"IsVisible",Type.EmptyTypes);
         private static readonly FieldInfo InstanceField=AccessTools.Field(typeof(Menu),"m_instance");
         private static readonly FieldInfo DialogField=AccessTools.Field(typeof(Menu),"m_menuDialog");
+        private static readonly PropertyInfo NativeSettingsInstanceProperty=AccessTools.Property(typeof(Settings),"instance");
+        private static readonly FieldInfo NativeSettingsInstanceField=AccessTools.Field(typeof(Settings),"m_instance") ??
+            AccessTools.Field(typeof(Settings),"instance");
+        private static readonly FieldInfo NativeSettingsDialogField=AccessTools.Field(typeof(Menu),"m_settingsInstance");
         // These are the members in the current native reference assembly.
         // Resolve them reflectively because the runtime fields may be private.
         private static readonly FieldInfo LoadingScreenField=AccessTools.Field(typeof(Hud),"m_loadingScreen");
@@ -70,6 +74,40 @@ namespace ValheimModCore
             return true;
         }
 
+        private static bool ActiveDialog(object value)
+        {
+            if(value is GameObject go)return go!=null&&go.activeInHierarchy;
+            if(value is Component co)return co!=null&&co.gameObject.activeInHierarchy;
+            return false;
+        }
+
+        // Native Settings is a separate modal and can be active while the
+        // pause dialog underneath it still reports visible. Never inspect a
+        // settings prefab: only the live dialog instance is relevant.
+        private static bool NativeSettingsVisible()
+        {
+            var getter=NativeSettingsInstanceProperty?.GetGetMethod(true);
+            bool hasSingleton=getter!=null&&getter.IsStatic&&
+                typeof(Component).IsAssignableFrom(NativeSettingsInstanceProperty.PropertyType);
+            if(hasSingleton&&ActiveDialog(NativeSettingsInstanceProperty.GetValue(null,null)))return true;
+            bool hasField=NativeSettingsInstanceField!=null&&NativeSettingsInstanceField.IsStatic&&
+                typeof(Component).IsAssignableFrom(NativeSettingsInstanceField.FieldType);
+            if(hasField&&ActiveDialog(NativeSettingsInstanceField.GetValue(null)))return true;
+            bool hasMenuDialog=NativeSettingsDialogField!=null&&!NativeSettingsDialogField.IsStatic&&
+                (typeof(GameObject).IsAssignableFrom(NativeSettingsDialogField.FieldType)||
+                 typeof(Component).IsAssignableFrom(NativeSettingsDialogField.FieldType));
+            if(hasMenuDialog)
+            {
+                var menu=InstanceField?.GetValue(null);
+                if(menu!=null&&!(menu is UnityEngine.Object obj&&obj==null)&&
+                    ActiveDialog(NativeSettingsDialogField.GetValue(menu)))return true;
+            }
+            // Older versions may lack the singleton/instance members.
+            // Search only while paused and only when no fast path exists.
+            return !hasSingleton&&!hasField&&!hasMenuDialog&&
+                ActiveDialog(UnityEngine.Object.FindObjectOfType(typeof(Settings)));
+        }
+
         private static bool NativeFlag(MethodInfo method,object owner)
             => method!=null && owner!=null && method.ReturnType==typeof(bool) &&
                 method.Invoke(method.IsStatic?null:owner,null) is bool result && result;
@@ -102,10 +140,11 @@ namespace ValheimModCore
                 if(game==null||hud==null||player==null)return false;
                 bool loading=LoadingScreenVisible(hud) ||
                     PlayerLoadingField?.GetValue(player) is bool playerLoading && playerLoading;
+                bool pause=PauseVisible(),dialog=pause&&PauseDialogVisible();
                 return SettingsVisibilityPolicy.CanShow(true,true,true,loading,
                     NativeFlag(ShutdownMethod,game),NativeFlag(RespawnMethod,game),
                     NativeFlag(ConnectingMethod,ZNet.instance),player.IsDead(),player.IsTeleporting(),
-                    PauseVisible(),PauseDialogVisible());
+                    pause,dialog,pause&&dialog&&NativeSettingsVisible());
             }
             catch { return false; }
         }

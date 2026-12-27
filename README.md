@@ -2,7 +2,7 @@
 
 A shared **client-side framework for Valheim mods**. It provides one native, Valheim-inspired interface, a common settings menu and configurable shortcuts. Other mods can register their settings and build interfaces using its public C# API.
 
-**Version 0.2.3 — loading-screen visibility fix.** Core can also be used independently for optional achievement support and the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
+**Version 0.2.4 — native game settings visibility fix (test build).** Core can also be used independently for optional achievement support and the common settings menu; mod-specific settings appear when compatible plugins register them. This package does not include FarmChunkClient or FarmChunkServer.
 
 ![ValheimModCore in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimModCore/release/0.1.2/docs/settings-preview.webp)
 
@@ -10,7 +10,7 @@ A shared **client-side framework for Valheim mods**. It provides one native, Val
 
 ## Features
 
-- Open **Escape → Mod settings** in a loaded world using the button near the bottom of the pause screen. The entry and modal are hidden during native loading, teleport/respawn and scene changes, even if the pause menu still reports itself visible. No extra shortcut is required.
+- Open **Escape → Mod settings** in a loaded world using the button near the bottom of the pause screen. The entry and modal are hidden while the game's own settings are open, and during native loading, teleport/respawn and scene changes, even if the pause menu still reports itself visible. No extra shortcut is required.
 - Adjust interface scale, settings-menu scale, background opacity and density in game. Changes are saved through BepInEx.
 - English, Russian and German mod labels; automatic game-language detection, with English fallback.
 - Reusable native Unity uGUI and TextMeshPro components: windows, buttons, rows, cards, metrics, icons, progress bars and scroll areas.
@@ -54,6 +54,11 @@ A separate switch, off by default, restores recorded historical progress while C
 ## Developer mode
 
 General → Developer → Show UI component gallery. The gallery is disabled by default; samples do not change game settings. It demonstrates button states, icon buttons, filters, switches, sliders, text inputs, live progress bars and content-fitted layout.
+
+## What's new in 0.2.4
+
+- Hide the separate Mod settings entry and modal while the native game settings dialog is active; restore the entry only when returning to the in-world pause menu.
+- Retain the loading-screen fix and API/assembly compatibility.
 
 ## What's new in 0.2.3
 
