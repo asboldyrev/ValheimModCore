@@ -59,3 +59,8 @@ The author confirmed the gallery and existing client interfaces in game. Release
 ## 0.2.3 — loading-screen regression
 
 Test normal Escape → Mod settings and Close/return to game. With pause menu and settings window open, test joining a world, leaving to main menu, reconnecting to a server, teleporting, and respawning after death. During loading (including a stale native Menu.IsVisible flag), neither the entry nor the modal or its raycast blocker should render or capture input. On a subsequent normal in-world pause they must reappear with settings unchanged. Test fast join/leave and the scene-transition frame itself. Verify existing Core consumers and achievement settings still work; the assembly identity stays 0.1.2.0. CI validates the pure visibility matrix, not Unity timing.
+
+
+## Release package 0.2.3
+
+The release branch packages the runtime source from experimental/0.2.3 unchanged. Manifest and public documentation are updated for this release. The package script validates the manifest version, dependency, ZIP contents, compiled DLL bytes, readable documentation and 256×256 PNG icon. Upload the inner `asboldyrev-ValheimModCore-0.2.3.zip` under the existing asboldyrev team on Thunderstore; do not upload the outer GitHub Actions artifact ZIP. No consumer updates are required.
